@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { startAnimationLoop } from '../utils/animationLoop';
 
 interface Particle {
   x: number;
@@ -32,7 +33,6 @@ export function AnimatedBackground() {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    let animationFrameId: number;
     let width = (canvas.width = window.innerWidth);
     let height = (canvas.height = window.innerHeight);
 
@@ -41,14 +41,14 @@ export function AnimatedBackground() {
       width = canvas.width = window.innerWidth;
       height = canvas.height = window.innerHeight;
     };
-    window.addEventListener('resize', handleResize);
+    window.addEventListener('resize', handleResize, { passive: true });
 
     const mouse = { x: -1000, y: -1000 };
     const handleMouseMove = (e: MouseEvent) => {
       mouse.x = e.clientX;
       mouse.y = e.clientY;
     };
-    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mousemove', handleMouseMove, { passive: true });
 
     const palette = ['#478cbf', '#69a7d0', '#38bdf8', '#a855f7', '#10b981', '#f5792a'];
     const shapes: ('circle' | 'hex' | 'cross')[] = ['circle', 'circle', 'hex', 'cross'];
@@ -115,18 +115,17 @@ export function AnimatedBackground() {
       ctx.lineWidth = 1;
       const cellSize = 64;
 
+      // Batched into a single path: one stroke() call instead of ~40 per frame
+      ctx.beginPath();
       for (let x = gridOffset; x < width; x += cellSize) {
-        ctx.beginPath();
         ctx.moveTo(x, 0);
         ctx.lineTo(x, height);
-        ctx.stroke();
       }
       for (let y = gridOffset; y < height; y += cellSize) {
-        ctx.beginPath();
         ctx.moveTo(0, y);
         ctx.lineTo(width, y);
-        ctx.stroke();
       }
+      ctx.stroke();
 
       // 2. Mouse Spotlight Glow on Background
       if (mouse.x > 0 && mouse.y > 0) {
@@ -191,8 +190,9 @@ export function AnimatedBackground() {
           const p2 = particles[j];
           const dx = p.x - p2.x;
           const dy = p.y - p2.y;
-          const dist = Math.sqrt(dx * dx + dy * dy);
-          if (dist < 145) {
+          const distSq = dx * dx + dy * dy;
+          if (distSq < 21025) {
+            const dist = Math.sqrt(distSq);
             const lineAlpha = (1 - dist / 145) * 0.16;
             ctx.strokeStyle = `rgba(105, 167, 208, ${lineAlpha.toFixed(3)})`;
             ctx.lineWidth = 0.8;
@@ -236,13 +236,12 @@ export function AnimatedBackground() {
         ctx.restore();
       }
 
-      animationFrameId = requestAnimationFrame(render);
     };
 
-    render();
+    const stopLoop = startAnimationLoop(render, canvas);
 
     return () => {
-      cancelAnimationFrame(animationFrameId);
+      stopLoop();
       window.removeEventListener('resize', handleResize);
       window.removeEventListener('mousemove', handleMouseMove);
     };
@@ -255,9 +254,19 @@ export function AnimatedBackground() {
       aria-hidden="true"
     >
       {/* Drifting Ambient Nebula Orbs */}
-      <div className="pointer-events-none absolute -top-32 -left-32 w-[520px] h-[520px] rounded-full bg-godot-500/15 blur-[130px] animate-blob-slow" />
-      <div className="pointer-events-none absolute top-1/3 -right-32 w-[460px] h-[460px] rounded-full bg-purple-500/10 blur-[130px] animate-blob-reverse" />
-      <div className="pointer-events-none absolute -bottom-32 left-1/4 w-[500px] h-[500px] rounded-full bg-sky-500/10 blur-[140px] animate-blob-slow" />
+      {/* Radial gradients instead of filter: blur() — same glow, no full-screen GPU blur pass */}
+      <div
+        className="pointer-events-none absolute -top-[260px] -left-[260px] w-[1040px] h-[1040px]"
+        style={{ background: 'radial-gradient(closest-side, rgba(71,140,191,0.15), rgba(71,140,191,0.05) 50%, transparent)' }}
+      />
+      <div
+        className="pointer-events-none absolute top-1/3 -right-[230px] -mt-[230px] w-[920px] h-[920px]"
+        style={{ background: 'radial-gradient(closest-side, rgba(168,85,247,0.10), rgba(168,85,247,0.035) 50%, transparent)' }}
+      />
+      <div
+        className="pointer-events-none absolute -bottom-[270px] left-1/4 -ml-[250px] w-[1000px] h-[1000px]"
+        style={{ background: 'radial-gradient(closest-side, rgba(14,165,233,0.10), rgba(14,165,233,0.035) 50%, transparent)' }}
+      />
 
       {/* Interactive Constellation & Grid Canvas */}
       <canvas ref={canvasRef} className="pointer-events-none w-full h-full opacity-90" style={{ pointerEvents: 'none' }} />

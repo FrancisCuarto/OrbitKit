@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { startAnimationLoop } from '../utils/animationLoop';
 
 interface Point3D {
   x: number;
@@ -27,7 +28,6 @@ export function Orbit3DScene() {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    let animationFrameId: number;
     let width = (canvas.width = canvas.parentElement?.clientWidth || window.innerWidth);
     let height = (canvas.height = canvas.parentElement?.clientHeight || 620);
 
@@ -36,7 +36,7 @@ export function Orbit3DScene() {
       width = canvas.width = canvas.parentElement?.clientWidth || window.innerWidth;
       height = canvas.height = canvas.parentElement?.clientHeight || 620;
     };
-    window.addEventListener('resize', handleResize);
+    window.addEventListener('resize', handleResize, { passive: true });
 
     // Mouse interaction state for 3D camera parallax
     let targetRotX = 0.28;
@@ -50,7 +50,7 @@ export function Orbit3DScene() {
       targetRotY = normX * 0.9;
       targetRotX = 0.25 + normY * 0.6;
     };
-    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mousemove', handleMouseMove, { passive: true });
 
     // Generate 3D Icosahedron core geometry
     const t = (1 + Math.sqrt(5)) / 2;
@@ -312,11 +312,11 @@ export function Orbit3DScene() {
           const alpha = Math.min(1, (satProj.scale - 0.5) * 1.8);
           ctx.save();
           ctx.globalAlpha = alpha;
-          ctx.font = `700 ${Math.round(11 * satProj.scale)}px "Plus Jakarta Sans", sans-serif`;
+          ctx.font = `700 ${Math.round(11 * satProj.scale)}px "Chivo Variable", system-ui, sans-serif`;
           ctx.fillStyle = '#f8fafc';
           ctx.fillText(sat.label, satProj.x + 12 * satProj.scale, satProj.y - 2 * satProj.scale);
 
-          ctx.font = `500 ${Math.round(9.5 * satProj.scale)}px "JetBrains Mono", monospace`;
+          ctx.font = `500 ${Math.round(9.5 * satProj.scale)}px "JetBrains Mono Variable", monospace`;
           ctx.fillStyle = sat.color;
           ctx.fillText(sat.sub, satProj.x + 12 * satProj.scale, satProj.y + 10 * satProj.scale);
           ctx.restore();
@@ -352,13 +352,12 @@ export function Orbit3DScene() {
         ctx.fill();
       }
 
-      animationFrameId = requestAnimationFrame(render);
     };
 
-    render();
+    const stopLoop = startAnimationLoop(render, canvas);
 
     return () => {
-      cancelAnimationFrame(animationFrameId);
+      stopLoop();
       window.removeEventListener('resize', handleResize);
       window.removeEventListener('mousemove', handleMouseMove);
     };
