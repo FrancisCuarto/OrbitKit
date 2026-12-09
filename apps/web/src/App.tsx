@@ -78,7 +78,11 @@ export function App() {
           {/* Logo */}
           <a href="#" className="flex items-center space-x-3 group">
             <img
-              src="/logo.png"
+              src="/logo-108.webp"
+              width={36}
+              height={36}
+              fetchPriority="high"
+              decoding="async"
               alt="VGSkillFrame Logo"
               className="w-9 h-9 rounded-lg object-contain shadow-md transition group-hover:scale-105"
             />
@@ -701,7 +705,7 @@ export function App() {
       <footer className="relative z-10 border-t border-godot-border py-10 bg-godot-950 text-xs text-slate-400 mt-auto">
         <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center space-x-2.5">
-            <img src="/logo.png" alt="VGSkillFrame Logo" className="w-5 h-5 rounded object-contain" />
+            <img src="/logo-108.webp" width={20} height={20} loading="lazy" decoding="async" alt="VGSkillFrame Logo" className="w-5 h-5 rounded object-contain" />
             <span className="font-bold text-white">VGSkillFrame (Videogame Skill Frame)</span>
             <span>— Open Ecosystem for Godot Engine, Blender & AI Coding Assistants</span>
           </div>

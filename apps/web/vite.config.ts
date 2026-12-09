@@ -37,7 +37,7 @@ export default defineConfig({
       manifest: false,
       workbox: {
         // App shell + hashed assets precached: repeat visits load instantly and work offline
-        globPatterns: ['**/*.{js,css,html,svg,woff2,txt,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,svg,woff2,webp,txt,webmanifest}'],
         // Only Latin subsets are needed for the shell; others load on demand
         globIgnores: ['**/*-vietnamese-*', '**/*-cyrillic*', '**/*-greek*'],
         navigateFallback: '/index.html',
