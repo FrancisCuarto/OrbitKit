@@ -69,6 +69,12 @@ export function ReleaseHighlights({ lang }: { lang: Language }) {
             ? 'Una pestaña propia en el editor, evaluaciones que miden si las skills ayudan de verdad, y un init que nunca toca carpetas que no son proyectos.'
             : 'A dedicated editor tab, evaluations that measure whether skills really help, and an init that never touches folders that are not projects.'}
         </p>
+        <p className="text-xs text-slate-400">
+          {es ? '¿Términos raros? ' : 'Unfamiliar terms? '}
+          <a href="#guide" className="text-godot-300 underline underline-offset-2 hover:text-white">
+            {es ? 'Mirá la guía fácil y el glosario' : 'See the easy guide and glossary'}
+          </a>
+        </p>
       </div>
 
       {/* Editor tab */}

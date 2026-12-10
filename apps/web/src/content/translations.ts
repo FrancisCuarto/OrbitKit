@@ -13,9 +13,9 @@ export const TRANSLATIONS = {
     },
     hero: {
       badge: 'Ecosistema Godot 4.x + Asistentes de IA',
-      headline1: 'Mantén todos tus proyectos de Godot',
-      headline2: 'al día con lo último en Skills y MCPs.',
-      sub: 'Una herramienta CLI global. Escanea tu disco, conecta el Language Server de Godot en vivo a tus agentes de IA (Antigravity, Claude, Cursor) y actualiza todas tus herramientas con un solo comando.',
+      headline1: 'Tu IA programando en Godot 4,',
+      headline2: 'sin código viejo ni errores.',
+      sub: 'VGSkillFrame es gratis. Le enseña Godot 4 a tu asistente de IA (Claude Code, Cursor, Antigravity…), le deja ver tu proyecto y revisar su código con el corrector real de Godot. Se instala con un comando y aparece como una pestaña dentro de Godot.',
       btnDocs: 'Ver Documentación',
       btnGithub: 'Ver en GitHub',
       tabInstall: 'Instalar Global',
@@ -29,56 +29,56 @@ export const TRANSLATIONS = {
     },
     problem: {
       eyebrow: 'El Problema vs La Solución',
-      title: 'El desarrollo de videojuegos con IA necesitaba un puente real.',
-      beforeTitle: 'Antes de DevDock',
-      before1: 'Descargar archivos zip de repositorios a mano y arriesgarte a romper tu proyecto.',
-      before2: 'Los agentes de IA confunden sintaxis de Godot 3 en proyectos de Godot 4.',
-      before3: 'Tu asistente de código programa a ciegas, sin conexión con el editor Godot.',
-      before4: 'Imposible saber qué addons están rotos o tienen actualizaciones pendientes.',
-      afterTitle: 'Con DevDock CLI',
-      after1: 'Instalación limpia, verificada con firma digital SHA-256 y protección anti-ZipSlip.',
-      after2: 'Skills oficiales de Godot 4 en .agents/skills y .claude/skills para evitar alucinaciones.',
-      after3: 'Puente MCP en vivo: tu IA lee errores de compilación y autocompletado desde Godot (puerto 6005).',
-      after4: 'Un solo comando ("devdock update --all") actualiza todos tus proyectos en lote.'
+      title: 'Programar juegos con IA, antes y después.',
+      beforeTitle: 'Sin VGSkillFrame',
+      before1: 'Bajás addons y guías a mano, copiando archivos entre proyectos.',
+      before2: 'La IA te da código de Godot 3 (yield, KinematicBody2D) que Godot 4 rechaza.',
+      before3: 'La IA no ve tus escenas ni tus errores: adivina.',
+      before4: 'No sabés qué proyectos tienen herramientas viejas o rotas.',
+      afterTitle: 'Con VGSkillFrame',
+      after1: 'Un comando lo instala todo, verificado para que ningún archivo dañado entre a tu proyecto.',
+      after2: 'Skills (manuales para la IA) que le enseñan cómo se escribe en Godot 4.',
+      after3: 'Tu IA ve tus escenas, consulta el manual oficial de Godot y revisa su código con el corrector de Godot.',
+      after4: 'Un solo comando ("vgskillframe update --all") actualiza todos tus proyectos a la vez.'
     },
     features: {
       eyebrow: 'Funcionalidades',
       headline: 'Todo lo que necesitas para tu entorno Godot.',
-      sub: 'Diseñado para desarrolladores que valoran su tiempo. Sin configuraciones complejas.',
+      sub: 'Sin configuraciones complicadas. Si sos nuevo en esto, empezá por la Guía fácil.',
       card1: {
         title: 'Escáner Automático de Proyectos',
-        desc: 'Encuentra automáticamente todos tus proyectos de Godot en disco con "devdock scan". Detecta addons, skills y salud.'
+        desc: 'Con "vgskillframe scan" encuentra todos tus proyectos de Godot y te dice cuáles tienen herramientas viejas.'
       },
       card2: {
-        title: 'Puente MCP para Agentes de IA',
-        desc: 'Conecta Antigravity, Claude Code, Cursor y Codex al Language Server de GDScript y a la documentación offline de Godot 4.'
+        title: 'Tu IA ve tu proyecto (MCP)',
+        desc: 'Tu IA puede mirar tus escenas y configuración, buscar en el manual de Godot 4.7 (sin internet) y revisar su código antes de dártelo.'
       },
       card3: {
         title: 'AI Skills Optimizados para Godot 4',
-        desc: 'Instrucciones especializadas sobre tipado estricto, composición de nodos, shaders y UI responsiva para que tu IA programe como un experto.'
+        desc: '9 manuales que tu IA lee antes de programar: sintaxis de Godot 4, máquinas de estados, multijugador, shaders, guardado, UI y más.'
       },
       card4: {
         title: 'Actualizador Global en Lote',
-        desc: 'Ejecuta "devdock update --all" y actualiza automáticamente los skills y plugins de todos tus videojuegos a la vez.'
+        desc: 'Con "vgskillframe update --all" actualizás los skills y el addon de todos tus juegos de una vez.'
       },
       card5: {
-        title: 'Seguridad y Verificación Criptográfica',
-        desc: 'Cada recurso se valida con hash SHA-256 antes de tocar tu disco. Sin código arbitrario ni fugas de rutas.'
+        title: 'Instalación segura',
+        desc: 'Cada archivo se verifica (SHA-256) antes de instalarse. Nunca escribe fuera de la carpeta de tu juego.'
       },
       card6: {
         title: 'Médico del Sistema ("vgskillframe doctor")',
-        desc: 'Diagnostica tu binario de Godot, versión del motor, conectividad del puerto LSP 6005 y estado del entorno.'
+        desc: 'Revisa que todo esté bien instalado (Node.js, Godot y su versión) y te dice qué falta si algo no anda.'
       }
     },
     how: {
       eyebrow: 'Paso a Paso',
-      headline: 'Tres pasos para potenciar tu desarrollo con IA.',
+      headline: 'Tres pasos y listo.',
       step1Title: '1. Instala el CLI globalmente',
-      step1Desc: 'Un simple comando con npm o npx: "npm i -g @francisiv/vgskillframe". Funciona en Linux, Windows y macOS.',
+      step1Desc: 'Con Node.js instalado, pegá en la terminal: "npm i -g @francisiv/vgskillframe". Funciona en Windows, macOS y Linux.',
       step2Title: '2. Inicializa o escanea tu espacio',
-      step2Desc: 'Ejecuta "vgskillframe init" en tu juego o "vgskillframe scan" para descubrir todos tus proyectos existentes.',
+      step2Desc: 'Dentro de la carpeta de tu juego, corré "vgskillframe init". Agrega la pestaña de Godot y conecta tu IA.',
       step3Title: '3. Tu agente de IA ahora domina Godot',
-      step3Desc: 'Tus asistentes de código leen los skills de arquitectura, ctx7 y el servidor MCP de Godot en tiempo real.'
+      step3Desc: 'Pedile cosas a tu IA como siempre. Ahora lee los skills, mira tu proyecto y revisa su código con Godot.'
     },
     docs: {
       eyebrow: 'Guía Completa',
@@ -102,9 +102,9 @@ export const TRANSLATIONS = {
     },
     hero: {
       badge: 'Godot 4.x + AI Agent Ecosystem',
-      headline1: 'Keep all your Godot projects',
-      headline2: 'updated with the latest Skills & MCPs.',
-      sub: 'A global CLI tool. Scan your workspace, bridge live GDScript LSP telemetry to your AI coding agents (Antigravity, Claude, Cursor), and auto-update skills across every project with one command.',
+      headline1: 'Your AI writing Godot 4,',
+      headline2: 'without old code or errors.',
+      sub: 'VGSkillFrame is free. It teaches your AI assistant (Claude Code, Cursor, Antigravity…) Godot 4, lets it see your project and check its code with Godot’s real checker. One command to install; it shows up as a tab inside Godot.',
       btnDocs: 'View Documentation',
       btnGithub: 'View on GitHub',
       tabInstall: 'Install Global',
@@ -118,56 +118,56 @@ export const TRANSLATIONS = {
     },
     problem: {
       eyebrow: 'The Problem vs The Solution',
-      title: 'Game development with AI needed a real architectural bridge.',
-      beforeTitle: 'Before DevDock',
-      before1: 'Downloading raw zip files from repositories manually and risking project integrity.',
-      before2: 'AI agents hallucinating outdated Godot 3 syntax inside Godot 4 codebases.',
-      before3: 'Coding assistants programming blindly with no access to editor diagnostics.',
-      before4: 'Impossible to know which addons are broken or have pending bugfixes.',
-      afterTitle: 'With DevDock CLI',
-      after1: 'Clean extraction verified by SHA-256 checksums and strict Anti-ZipSlip protection.',
-      after2: 'Curated Godot 4 Skills in .agents/skills and .claude/skills preventing syntax drift.',
-      after3: 'Live MCP bridge: your AI inspects GDScript compiler errors directly from Godot (port 6005).',
-      after4: 'A single command ("devdock update --all") syncs and updates every game project on your PC.'
+      title: 'Making games with AI, before and after.',
+      beforeTitle: 'Without VGSkillFrame',
+      before1: 'You download addons and guides by hand, copying files between projects.',
+      before2: 'The AI gives you Godot 3 code (yield, KinematicBody2D) that Godot 4 rejects.',
+      before3: 'The AI can’t see your scenes or errors, so it guesses.',
+      before4: 'No way to know which projects have old or broken tools.',
+      afterTitle: 'With VGSkillFrame',
+      after1: 'One command installs everything, verified so no damaged file gets into your project.',
+      after2: 'Skills (manuals for the AI) that teach it how Godot 4 code is written.',
+      after3: 'Your AI sees your scenes, checks the official Godot manual and runs its code through Godot’s checker.',
+      after4: 'One command ("vgskillframe update --all") updates every project at once.'
     },
     features: {
       eyebrow: 'Features',
       headline: 'Everything you need for your Godot workflow.',
-      sub: 'Engineered for developers who value time and craftsmanship. Zero bloat.',
+      sub: 'No complicated setup. New to this? Start with the easy guide.',
       card1: {
         title: 'Automated Project Scanner',
-        desc: 'Instantly locate all Godot projects across your drives with "devdock scan". Reports addons, skills and health.'
+        desc: '"vgskillframe scan" finds all your Godot projects and tells you which have outdated tools.'
       },
       card2: {
-        title: 'MCP Bridge for AI Agents',
-        desc: 'Connect Antigravity, Claude Code, Cursor, and Codex directly to the GDScript Language Server and offline Godot 4 docs.'
+        title: 'Your AI sees your project (MCP)',
+        desc: 'Your AI can look at your scenes and settings, search the Godot 4.7 manual (offline) and check its code before handing it over.'
       },
       card3: {
         title: 'Curated Godot 4 AI Skills',
-        desc: 'Battle-tested prompt protocols for static typing, node composition, shaders, and responsive UI architecture.'
+        desc: '9 manuals your AI reads before coding: Godot 4 syntax, state machines, multiplayer, shaders, saving, UI and more.'
       },
       card4: {
         title: 'Batch Project Updater',
-        desc: 'Run "devdock update --all" to synchronize and upgrade AI skills and addons across all your local games simultaneously.'
+        desc: '"vgskillframe update --all" updates the skills and addon in all your games at once.'
       },
       card5: {
-        title: 'Cryptographic SHA-256 Verification',
-        desc: 'All packages and skills are verified with cryptographic hashes prior to extraction. No arbitrary path escapes.'
+        title: 'Safe installs',
+        desc: 'Every file is verified (SHA-256) before it’s installed. It never writes outside your game folder.'
       },
       card6: {
         title: 'System Health Doctor ("vgskillframe doctor")',
-        desc: 'Diagnoses Godot binary presence, engine version, LSP port 6005 accessibility, and project context.'
+        desc: 'Checks everything is installed correctly (Node.js, Godot and its version) and tells you what’s missing.'
       }
     },
     how: {
       eyebrow: 'Step by Step',
-      headline: 'Three steps to empower your Godot AI workflow.',
+      headline: 'Three steps and you’re done.',
       step1Title: '1. Install CLI globally',
-      step1Desc: 'One simple command: "npm i -g @francisiv/vgskillframe". Runs on Linux, Windows, and macOS.',
+      step1Desc: 'With Node.js installed, paste into a terminal: "npm i -g @francisiv/vgskillframe". Works on Windows, macOS and Linux.',
       step2Title: '2. Initialize or scan your workspace',
-      step2Desc: 'Run "vgskillframe init" in your game or "vgskillframe scan" to detect all existing Godot projects on your computer.',
+      step2Desc: 'Inside your game folder, run "vgskillframe init". It adds the Godot tab and connects your AI.',
       step3Title: '3. Your AI agent now masters Godot',
-      step3Desc: 'AI coding assistants read architecture guidelines, ctx7 docs, and the live Godot LSP server in real time.'
+      step3Desc: 'Ask your AI as usual. It now reads the skills, looks at your project and checks its code with Godot.'
     },
     docs: {
       eyebrow: 'Complete Guide',

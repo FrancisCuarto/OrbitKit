@@ -68,9 +68,9 @@ export const GAME_ENGINES_V1: GameEngineV1[] = [
     languages: ['GDScript 4.3+', 'C# (.NET 8)', 'GDExtension C++'],
     skillsCount: '9 Skills',
     descEs:
-      'La base probada de VGSkillFrame: eliminación total de alucinaciones de Godot 3, puente GDScript LSP en tiempo real y grabador de vuelo Blackbox.',
+      'La base probada de VGSkillFrame: eliminación total de alucinaciones de Godot 3, servidor MCP con corrector de GDScript y manual de Godot y grabador de vuelo Blackbox.',
     descEn:
-      'The battle-tested foundation of VGSkillFrame: complete elimination of Godot 3 hallucinations, real-time GDScript LSP bridge, and Blackbox flight recorder.',
+      'The battle-tested foundation of VGSkillFrame: complete elimination of Godot 3 hallucinations, MCP server with GDScript checker and Godot manual, and Blackbox flight recorder.',
     skills: [
       {
         name: 'godot4-syntax-guardian',

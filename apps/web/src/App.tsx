@@ -24,6 +24,7 @@ import { AnimatedBackground } from './components/AnimatedBackground';
 import { EcosystemCarousel } from './components/EcosystemCarousel';
 import { RoadmapV1Section } from './components/RoadmapV1Section';
 import { ReleaseHighlights } from './components/ReleaseHighlights';
+import { BeginnerGuide } from './components/BeginnerGuide';
 import { SeoHead } from './components/SeoHead';
 import { safeCopyToClipboard } from './utils/clipboard';
 
@@ -99,6 +100,9 @@ export function App() {
 
           {/* Nav links */}
           <nav className="hidden md:flex items-center space-x-5 text-sm font-medium text-slate-300 whitespace-nowrap">
+            <a href="#guide" className="px-2.5 py-1 rounded-md bg-godot-500/15 border border-godot-500/40 text-godot-100 hover:bg-godot-500/25 transition">
+              {lang === 'es' ? 'Guía fácil' : 'Start here'}
+            </a>
             <a href="#ecosystem" className="hidden 2xl:inline hover:text-white transition">
               {lang === 'es' ? 'Ecosistema 3D' : '3D Ecosystem'}
             </a>
@@ -203,6 +207,13 @@ export function App() {
 
           <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
             <a
+              href="#guide"
+              className="px-6 py-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm transition border border-emerald-400/40 flex items-center"
+            >
+              {lang === 'es' ? 'Soy nuevo: empezá acá' : "I'm new: start here"}
+              <ArrowRight className="w-4 h-4 ml-2" />
+            </a>
+            <a
               href="#docs"
               className="px-6 py-3 rounded-lg bg-[#23689b] hover:bg-[#2d7bb6] text-white font-semibold text-sm transition border border-godot-400/30 flex items-center"
             >
@@ -226,6 +237,9 @@ export function App() {
           </div>
         </div>
       </section>
+
+      {/* 2b. Plain-language guide for game devs new to AI tooling */}
+      <BeginnerGuide lang={lang} />
 
       {/* 3. Connected 3D Ecosystem Grid & Tool Inspector */}
       <div id="ecosystem" className="relative z-10">
@@ -353,7 +367,7 @@ export function App() {
             </div>
 
             <div className="pt-4 border-t border-godot-border/60 text-xs font-mono text-slate-300 flex items-center justify-between">
-              <span>LSP Port 6005 + Context7</span>
+              <span>{lang === 'es' ? 'Skills + MCP + manual de Godot' : 'Skills + MCP + Godot manual'}</span>
               <span className="text-emerald-400 font-semibold">0 syntax drift</span>
             </div>
           </div>
@@ -379,27 +393,27 @@ export function App() {
               <div className="lg:col-span-6 space-y-4">
                 <div className="inline-flex items-center space-x-2 px-2.5 py-1 rounded bg-godot-950 border border-godot-border text-xs font-mono text-godot-300">
                   <Radio className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>Telemetry Socket • Port 6005</span>
+                  <span>{lang === 'es' ? 'Pestaña en Godot + servidor MCP' : 'Godot tab + MCP server'}</span>
                 </div>
                 <h3 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight [text-wrap:balance]">
                   {lang === 'es'
-                    ? 'Plugin Nativo de Editor + Puente MCP Bidireccional'
-                    : 'Native Editor Plugin + Bidirectional MCP Bridge'}
+                    ? 'Una pestaña en Godot y una IA que ve tu proyecto'
+                    : 'A tab in Godot and an AI that can see your project'}
                 </h3>
                 <p className="text-sm text-slate-300 leading-relaxed [text-wrap:pretty]">
                   {lang === 'es'
-                    ? 'VGSkillFrame instala automáticamente el plugin de editor en res://addons/vgskillframe y conecta Antigravity, Claude Code, Cursor y Codex directamente al Language Server de Godot 4.3+. Tu agente de código analiza árboles de escenas y captura errores de compilación antes de que ejecutes el juego.'
-                    : 'VGSkillFrame auto-installs the Godot 4 Editor plugin under res://addons/vgskillframe and connects Antigravity, Claude Code, Cursor, and Codex directly to the live GDScript LSP. Your AI agent inspects scene trees and catches runtime errors before you run the project.'}
+                    ? 'vgskillframe init agrega un addon a tu juego (res://addons/vgskillframe) que suma la pestaña VGSkillFrame al editor, y conecta tu IA (Antigravity, Claude Code, Cursor, Codex) con un servidor MCP local. Así tu IA puede ver tus escenas, buscar en el manual de Godot y revisar sus scripts con el corrector de Godot antes de dártelos.'
+                    : 'vgskillframe init adds an addon to your game (res://addons/vgskillframe) that puts a VGSkillFrame tab in the editor, and connects your AI (Antigravity, Claude Code, Cursor, Codex) to a local MCP server. Your AI can then see your scenes, search the Godot manual and check its scripts with Godot’s checker before handing them over.'}
                 </p>
                 <div className="pt-2 flex flex-wrap gap-2 text-xs font-mono">
                   <span className="px-2.5 py-1 rounded bg-godot-950 text-slate-300 border border-godot-border">
                     addons/vgskillframe/plugin.cfg
                   </span>
                   <span className="px-2.5 py-1 rounded bg-godot-950 text-slate-300 border border-godot-border">
-                    127.0.0.1:6005 (LSP)
+                    .mcp.json
                   </span>
                   <span className="px-2.5 py-1 rounded bg-godot-950 text-emerald-400 border border-emerald-500/30">
-                    AST Validation Ready
+                    gdscript_check
                   </span>
                 </div>
               </div>
@@ -420,11 +434,11 @@ export function App() {
                   </p>
                   <p className="text-sky-300 flex items-center">
                     <Radio className="w-3.5 h-3.5 mr-2 shrink-0" />
-                    GDScript LSP socket streaming on port 6005
+                    MCP server: 7 tools ready (scenes, docs, gdscript_check…)
                   </p>
                   <p className="text-purple-300 flex items-center">
                     <Bot className="w-3.5 h-3.5 mr-2 shrink-0" />
-                    Agent Context: 20 curated skills loaded in .agents/skills
+                    Agent context: 9 skills available in .agents/skills
                   </p>
                   <p className="text-slate-400 pt-2 border-t border-godot-border/60">
                     $ vgskillframe doctor: System ready, 0 blockers detected
@@ -576,7 +590,7 @@ export function App() {
               title: t.how.step3Title,
               desc: t.how.step3Desc,
               command: 'vgskillframe mcp add ctx7',
-              status: lang === 'es' ? 'Godot LSP (puerto 6005) activo' : 'Godot LSP (port 6005) active'
+              status: lang === 'es' ? 'Servidor MCP con 7 herramientas' : 'MCP server with 7 tools'
             }
           ].map((step, idx) => (
             <div
