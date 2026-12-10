@@ -485,6 +485,27 @@ export function createCli(): Command {
     });
 
   mcpCmd
+    .command('stats')
+    .description('Show how your AI agent used the VGSkillFrame MCP tools in this project (local log)')
+    .option('--project <dir>', 'Godot project folder (default: nearest parent with project.godot)')
+    .option('--days <n>', 'Only the last N days')
+    .option('--json', 'Print the summary as JSON')
+    .action(async (opts: { project?: string; days?: string; json?: boolean }) => {
+      const { findProjectRoot } = await import('./mcp/godotProject.js');
+      const { readUsage, summarizeUsage, formatUsage, USAGE_FILE } = await import('./mcp/usage.js');
+      const root = findProjectRoot(path.resolve(opts.project ?? process.cwd()));
+      if (!root) {
+        console.error('No project.godot found here or in any parent folder.');
+        process.exitCode = 1;
+        return;
+      }
+      const since = opts.days ? Date.now() - Number(opts.days) * 86_400_000 : 0;
+      const summary = summarizeUsage(readUsage(root, since));
+      if (opts.json) console.log(JSON.stringify(summary, null, 2));
+      else console.log(`${formatUsage(summary)}\n\nLog: ${path.join(root, USAGE_FILE)} (local only; disable with VGSF_MCP_LOG=0)`);
+    });
+
+  mcpCmd
     .command('add <serverId>')
     .description('Configure an MCP server in the current project (.mcp.json)')
     .action(async (serverId) => {

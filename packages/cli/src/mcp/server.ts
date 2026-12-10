@@ -7,6 +7,7 @@ import { findProjectRoot, parseProjectGodot, parseTscn, renderSceneTree, resolve
 import { formatDiagnostics, godotParserCheck, lintGodot3Patterns } from './gdscriptCheck.js';
 import { formatClassRef, formatSearch, getGodotDocs, type EntryKind, type SearchHit } from './godotDocs.js';
 import { DocsVectorStore, embedderFromEnv, hybridSearch, type Embedder } from './embeddings.js';
+import { appendUsage, summarizeArgs, usageEnabled } from './usage.js';
 
 export interface VgsfMcpOptions {
   /** Directory the client launched us in; the Godot project is searched upwards from here. */
@@ -15,6 +16,8 @@ export interface VgsfMcpOptions {
   godotBin?: string;
   /** Semantic reranking for godot_docs_search. Defaults to VGSF_EMBEDDINGS; null disables it. */
   embedder?: Embedder | null;
+  /** Append each tool call to <project>/.devdock/mcp-usage.jsonl (default: on unless VGSF_MCP_LOG=0). */
+  usageLog?: boolean;
 }
 
 type ToolResult = { content: { type: 'text'; text: string }[]; isError?: boolean };
@@ -50,6 +53,42 @@ export function createVgsfMcpServer(opts: VgsfMcpOptions): McpServer {
     }
   );
 
+  // Every tool goes through this wrapper so calls are timed and logged locally (see usage.ts).
+  const logCalls = opts.usageLog ?? usageEnabled();
+  let lastHits: number | undefined;
+  const registerTool = ((name: string, config: { inputSchema?: unknown }, cb: (...a: unknown[]) => Promise<ToolResult>) =>
+    server.registerTool(name, config as never, (async (...a: unknown[]) => {
+      const t0 = performance.now();
+      lastHits = undefined;
+      let res: ToolResult | undefined;
+      let err: unknown;
+      try {
+        res = await cb(...a);
+      } catch (e) {
+        err = e;
+      }
+      if (logCalls) {
+        const root = findProjectRoot(opts.cwd);
+        if (root) {
+          const client = server.server.getClientVersion();
+          const args = (config.inputSchema ? a[0] : {}) as Record<string, unknown>;
+          appendUsage(root, {
+            t: new Date().toISOString(),
+            tool: name,
+            ms: Math.round(performance.now() - t0),
+            ok: !err && !res?.isError,
+            chars: res?.content.reduce((n, c) => n + c.text.length, 0) ?? 0,
+            client: client ? `${client.name} ${client.version}` : undefined,
+            arg: summarizeArgs(name, args),
+            hits: lastHits,
+            error: err ? String((err as Error).message ?? err).slice(0, 200) : res?.isError ? res.content[0]?.text.slice(0, 200) : undefined
+          });
+        }
+      }
+      if (err) throw err;
+      return res!;
+    }) as never)) as unknown as McpServer['registerTool'];
+
   let embedder: Embedder | null = null;
   let embedderError: string | null = null;
   try {
@@ -67,7 +106,7 @@ export function createVgsfMcpServer(opts: VgsfMcpOptions): McpServer {
       : { error: fail(`No project.godot found in ${opts.cwd} or any parent folder. Start the MCP client inside a Godot project.`) };
   };
 
-  server.registerTool(
+  registerTool(
     'godot_project_info',
     {
       title: 'Godot project info',
@@ -94,7 +133,7 @@ export function createVgsfMcpServer(opts: VgsfMcpOptions): McpServer {
 
   const KINDS = ['class', 'method', 'property', 'signal', 'constant', 'annotation', 'theme_item', 'constructor', 'operator'] as const;
 
-  server.registerTool(
+  registerTool(
     'godot_docs_search',
     {
       title: 'Search Godot 4 docs',
@@ -129,11 +168,12 @@ export function createVgsfMcpServer(opts: VgsfMcpOptions): McpServer {
         mode = `lexical (BM25); VGSF_EMBEDDINGS ignored: ${embedderError}`;
       }
       hits ??= docs.search(query, searchOpts);
+      lastHits = hits.length;
       return text(`${formatSearch(docs, query, hits)}\nRanking: ${mode}.`);
     }
   );
 
-  server.registerTool(
+  registerTool(
     'godot_class_ref',
     {
       title: 'Godot 4 class reference',
@@ -152,7 +192,7 @@ export function createVgsfMcpServer(opts: VgsfMcpOptions): McpServer {
     }
   );
 
-  server.registerTool(
+  registerTool(
     'godot_scene_tree',
     {
       title: 'Scene node tree',
@@ -182,7 +222,7 @@ export function createVgsfMcpServer(opts: VgsfMcpOptions): McpServer {
     }
   );
 
-  server.registerTool(
+  registerTool(
     'gdscript_check',
     {
       title: 'Check GDScript',
@@ -228,7 +268,7 @@ export function createVgsfMcpServer(opts: VgsfMcpOptions): McpServer {
     }
   );
 
-  server.registerTool(
+  registerTool(
     'godot_editor_state',
     {
       title: 'Live editor state',
@@ -248,7 +288,7 @@ export function createVgsfMcpServer(opts: VgsfMcpOptions): McpServer {
     }
   );
 
-  server.registerTool(
+  registerTool(
     'godot_last_crash',
     {
       title: 'Last game run (Blackbox)',

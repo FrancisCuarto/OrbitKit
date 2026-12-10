@@ -137,7 +137,7 @@ describe('MCP server (in-memory client)', () => {
     await fs.mkdir(path.join(root, 'levels'), { recursive: true });
 
     // Started from a subfolder: the server must find project.godot upwards.
-    const server = createVgsfMcpServer({ cwd: path.join(root, 'levels'), version: 'test', godotBin: hasGodot ? undefined : '/nonexistent/godot', embedder: null });
+    const server = createVgsfMcpServer({ cwd: path.join(root, 'levels'), version: 'test', godotBin: hasGodot ? undefined : '/nonexistent/godot', embedder: null, usageLog: true });
     const [a, b] = InMemoryTransport.createLinkedPair();
     client = new Client({ name: 'test', version: '1' });
     await Promise.all([server.connect(a), client.connect(b)]);
@@ -152,7 +152,7 @@ describe('MCP server (in-memory client)', () => {
     return { text: r.content[0].text, isError: !!r.isError };
   };
 
-  it('lists five read-only tools', async () => {
+  it('lists the read-only tools', async () => {
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual([
       'gdscript_check',
@@ -211,6 +211,19 @@ describe('MCP server (in-memory client)', () => {
     expect(r.isError).toBe(true);
     expect(r.content[0].text).toMatch(/No project.godot/);
     await c.close();
+  });
+  it('logs every tool call locally and summarises usage', async () => {
+    await call('godot_docs_search', { query: 'zzqxv qqwvbk' });
+    const { readUsage, summarizeUsage, formatUsage } = await import('../mcp/usage.js');
+    const recs = readUsage(root);
+    expect(recs.length).toBeGreaterThan(3);
+    expect(recs.every((r) => r.client === 'test 1')).toBe(true);
+    const snippet = recs.find((r) => r.tool === 'gdscript_check' && r.arg?.startsWith('<snippet'));
+    expect(snippet).toBeDefined(); // code bodies are never stored
+    const s = summarizeUsage(recs);
+    expect(s.total).toBe(recs.length);
+    expect(s.zeroHitQueries).toContain('zzqxv qqwvbk');
+    expect(formatUsage(s)).toMatch(/godot_docs_search/);
   });
 });
 

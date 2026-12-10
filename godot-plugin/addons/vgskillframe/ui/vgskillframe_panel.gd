@@ -5,6 +5,7 @@ extends Control
 
 const CATALOG_PATH = "res://.devdock/catalog.json"
 const MCP_CONFIG_PATH = "res://.mcp.json"
+const MCP_USAGE_PATH = "res://.devdock/mcp-usage.jsonl"
 const SKILLS_DIR = "res://.agents/skills"
 const EDITOR_STATE_PATH = "res://.devdock/editor_state.json"
 const TELEMETRY_DIR = "res://.devdock/telemetry"
@@ -397,6 +398,76 @@ func refresh_mcp() -> void:
 			btn.pressed.connect(func(): _toggle_mcp_server(srv, not is_active))
 			box.add_child(btn)
 		_mcp_flow.add_child(card)
+	_mcp_flow.add_child(_mcp_usage_card())
+
+## Usage of the vgskillframe MCP tools, from the local log the server writes (.devdock/mcp-usage.jsonl).
+func _mcp_usage() -> Dictionary:
+	var out := {"total": 0, "tools": {}, "last": ""}
+	var f := FileAccess.open(MCP_USAGE_PATH, FileAccess.READ)
+	if f == null:
+		return out
+	while not f.eof_reached():
+		var line := f.get_line()
+		if line.strip_edges().is_empty():
+			continue
+		var rec = JSON.parse_string(line)
+		if not (rec is Dictionary):
+			continue
+		var tool := str(rec.get("tool", "?"))
+		if not out["tools"].has(tool):
+			out["tools"][tool] = {"calls": 0, "errors": 0, "ms": 0}
+		var t: Dictionary = out["tools"][tool]
+		t["calls"] += 1
+		t["ms"] += int(rec.get("ms", 0))
+		if not bool(rec.get("ok", true)):
+			t["errors"] += 1
+		out["total"] += 1
+		out["last"] = str(rec.get("t", ""))
+	return out
+
+func _mcp_usage_card() -> Control:
+	var usage := _mcp_usage()
+	var card := _card(Vector2(680, 150))
+	var box: VBoxContainer = card.get_child(0)
+	var row := HBoxContainer.new()
+	var title := Label.new()
+	title.text = "Agent tool usage"
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(title)
+	row.add_child(_badge("%d calls" % int(usage["total"]), C_OK if int(usage["total"]) > 0 else C_MUTED))
+	box.add_child(row)
+	if int(usage["total"]) == 0:
+		var hint := _muted("No calls yet. When your AI agent uses the vgskillframe MCP server here, each tool call is logged locally in .devdock/mcp-usage.jsonl.")
+		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		box.add_child(hint)
+		return card
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 24)
+	for header in ["Tool", "Calls", "Errors", "Avg ms"]:
+		grid.add_child(_muted(header))
+	var tools: Dictionary = usage["tools"]
+	var names := tools.keys()
+	names.sort_custom(func(a, b): return int(tools[a]["calls"]) > int(tools[b]["calls"]))
+	for n in names:
+		var t: Dictionary = tools[n]
+		var name_lbl := Label.new()
+		name_lbl.text = str(n)
+		grid.add_child(name_lbl)
+		var calls_lbl := Label.new()
+		calls_lbl.text = str(int(t["calls"]))
+		grid.add_child(calls_lbl)
+		var err_lbl := Label.new()
+		err_lbl.text = str(int(t["errors"]))
+		if int(t["errors"]) > 0:
+			err_lbl.add_theme_color_override("font_color", C_WARN)
+		grid.add_child(err_lbl)
+		var ms_lbl := Label.new()
+		ms_lbl.text = str(roundi(float(t["ms"]) / maxf(1.0, float(t["calls"]))))
+		grid.add_child(ms_lbl)
+	box.add_child(grid)
+	box.add_child(_muted("Last call: %s UTC · details: vgskillframe mcp stats" % str(usage["last"]).substr(0, 19).replace("T", " ")))
+	return card
 
 func refresh_scene() -> void:
 	if not _scene_tree:
