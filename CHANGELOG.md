@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.11.1 — 2026-12-10
+
+### Fixed
+- `port` with Gemini: tool calls now echo Gemini's `thought_signature` back, which the API requires on the next turn (it returned HTTP 400 after the first tool call).
+- `port` no longer retries a daily-quota 429 (it used up the rest of the free-tier quota); it stops with a clear message. Timeouts and connection resets are now retried.
+
+### Added
+- First eval results for `port` in [docs/agent.md](docs/agent.md#first-results-preliminary) (Gemini 3.5 Flash, 4 tasks, preliminary).
+
 ## 0.11.0 — 2026-12-10
 
 ### Added

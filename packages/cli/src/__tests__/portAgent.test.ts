@@ -116,7 +116,7 @@ describe('agent models', () => {
       if (n === 1) return new Response('slow down', { status: 429, headers: { 'retry-after': '0' } });
       if (n === 2)
         return Response.json({
-          choices: [{ finish_reason: 'tool_calls', message: { content: null, tool_calls: [{ id: 't1', function: { name: 'gdscript_check', arguments: '{"code":"x"}' } }] } }],
+          choices: [{ finish_reason: 'tool_calls', message: { content: null, tool_calls: [{ id: 't1', function: { name: 'gdscript_check', arguments: '{"code":"x"}' }, extra_content: { google: { thought_signature: 'sig' } } }] } }],
           usage: { prompt_tokens: 10, completion_tokens: 5 }
         });
       return Response.json({ choices: [{ finish_reason: 'stop', message: { content: '<think>hm</think>Done.' } }] });
@@ -129,8 +129,20 @@ describe('agent models', () => {
     expect(second).toMatchObject({ stop: 'end', text: 'Done.' });
     expect(bodies[0].tools[0]).toMatchObject({ type: 'function', function: { name: 'gdscript_check' } });
     const last = bodies[2].messages;
-    expect(last.at(-2)).toMatchObject({ role: 'assistant', tool_calls: [{ id: 't1' }] });
+    expect(last.at(-2)).toMatchObject({ role: 'assistant', tool_calls: [{ id: 't1', extra_content: { google: { thought_signature: 'sig' } } }] });
     expect(last.at(-1)).toEqual({ role: 'tool', tool_call_id: 't1', content: 'No problems found.' });
+  });
+
+  it('stops at once on a daily quota instead of burning retries', async () => {
+    let calls = 0;
+    const fakeFetch = (async () => {
+      calls++;
+      return new Response('{"error":{"details":[{"quotaId":"GenerateRequestsPerDayPerProjectPerModel-FreeTier"}]}}', { status: 429 });
+    }) as unknown as typeof fetch;
+    const m = new OpenAICompatibleModel('gemini', 'https://example.test/v1', 'g', 'k', fakeFetch);
+    m.start('s', 'u', []);
+    await expect(m.step()).rejects.toThrow(/daily quota exhausted/);
+    expect(calls).toBe(1);
   });
 
   it('validates provider configuration from the environment', () => {

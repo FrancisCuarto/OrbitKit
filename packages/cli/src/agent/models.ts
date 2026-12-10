@@ -140,7 +140,7 @@ export const PRESETS: Record<string, Preset> = {
 
 type OAIMessage =
   | { role: 'system' | 'user'; content: string }
-  | { role: 'assistant'; content: string | null; tool_calls?: { id: string; type: 'function'; function: { name: string; arguments: string } }[] }
+  | { role: 'assistant'; content: string | null; tool_calls?: ({ id: string; type: 'function'; function: { name: string; arguments: string } } & Record<string, unknown>)[] }
   | { role: 'tool'; tool_call_id: string; content: string };
 
 export class OpenAICompatibleModel implements AgentModel {
@@ -169,24 +169,41 @@ export class OpenAICompatibleModel implements AgentModel {
   async step(results?: ToolResult[]): Promise<StepResult> {
     for (const r of results ?? []) this.messages.push({ role: 'tool', tool_call_id: r.id, content: r.isError ? `ERROR: ${r.content}` : r.content });
     let res: Response | null = null;
+    const local = this.provider === 'ollama' || this.provider === 'lmstudio';
     for (let attempt = 0; attempt < 4; attempt++) {
-      res = await this.fetchImpl(`${this.baseUrl.replace(/\/$/, '')}/chat/completions`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', ...(this.apiKey ? { authorization: `Bearer ${this.apiKey}` } : {}) },
-        body: JSON.stringify({ model: this.model, messages: this.messages, tools: this.tools, tool_choice: 'auto', max_tokens: 8192 }),
-        signal: AbortSignal.timeout(180_000)
-      }).catch((e: Error & { cause?: { code?: string } }) => {
-        throw new Error(`Could not reach ${this.provider} at ${this.baseUrl} (${e.cause?.code ?? e.message}).${this.provider === 'ollama' || this.provider === 'lmstudio' ? ' Is it running?' : ''}`);
-      });
-      if (res.status !== 429 && res.status < 500) break;
+      res = null;
+      try {
+        res = await this.fetchImpl(`${this.baseUrl.replace(/\/$/, '')}/chat/completions`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', ...(this.apiKey ? { authorization: `Bearer ${this.apiKey}` } : {}) },
+          body: JSON.stringify({ model: this.model, messages: this.messages, tools: this.tools, tool_choice: 'auto', max_tokens: 8192 }),
+          signal: AbortSignal.timeout(180_000)
+        });
+      } catch (e) {
+        const err = e as Error & { cause?: { code?: string } };
+        const reason = err.cause?.code ?? (err.name === 'TimeoutError' ? 'timed out after 180 s' : err.message);
+        // A refused connection will not fix itself; timeouts and resets often do.
+        if (err.cause?.code === 'ECONNREFUSED' || attempt === 3) {
+          throw new Error(`Could not reach ${this.provider} at ${this.baseUrl} (${reason}).${local ? ' Is it running?' : ''}`);
+        }
+      }
+      if (res && res.status !== 429 && res.status < 500) break;
+      if (res?.status === 429) {
+        const body = await res.clone().text();
+        // Daily quotas (e.g. Gemini free tier: 20 requests per model per day) do not reset within a retry window.
+        if (/PerDay/i.test(body)) {
+          throw new Error(`${this.provider} daily quota exhausted for ${this.model}. Try another model or wait until it resets.`);
+        }
+      }
+      if (attempt === 3) break;
       // Free tiers rate-limit often: honour Retry-After, else back off.
-      const ra = Number(res.headers.get('retry-after'));
-      const wait = res.headers.has('retry-after') && Number.isFinite(ra) ? ra * 1000 : 2000 * 2 ** attempt;
+      const ra = Number(res?.headers.get('retry-after'));
+      const wait = res?.headers.has('retry-after') && Number.isFinite(ra) ? ra * 1000 : 2000 * 2 ** attempt;
       await new Promise((r) => setTimeout(r, Math.min(wait, 60_000)));
     }
     if (!res || !res.ok) throw new Error(`${this.provider} HTTP ${res?.status}: ${(await res?.text())?.slice(0, 300)}`);
     const json = (await res.json()) as {
-      choices: { message: { content: string | null; tool_calls?: { id: string; function: { name: string; arguments: string } }[] }; finish_reason: string }[];
+      choices: { message: { content: string | null; tool_calls?: ({ id: string; function: { name: string; arguments: string } } & Record<string, unknown>)[] }; finish_reason: string }[];
       usage?: { prompt_tokens?: number; completion_tokens?: number };
     };
     const choice = json.choices[0];
@@ -194,7 +211,8 @@ export class OpenAICompatibleModel implements AgentModel {
     this.messages.push({
       role: 'assistant',
       content: msg.content ?? null,
-      tool_calls: msg.tool_calls?.map((c) => ({ id: c.id, type: 'function' as const, function: c.function }))
+      // Echo provider extras back unchanged: Gemini rejects the next turn without each call's `extra_content.google.thought_signature`.
+      tool_calls: msg.tool_calls?.map((c) => ({ ...c, type: 'function' as const }))
     });
     const calls: ToolCall[] = (msg.tool_calls ?? []).map((c, i) => {
       let input: Record<string, unknown> = {};

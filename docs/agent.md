@@ -51,5 +51,19 @@ Read the numbers honestly:
 - 8 tasks × 1 run is noise; use `--runs 3` or more before quoting a difference.
 - The agent costs more tokens per task. The report shows how many.
 
+### First results (preliminary)
+Gemini 3.5 Flash (free tier), 1 run per task, 2026-12-10. The free tier allows 20 requests per model per day, so only 4 of the 8 tasks fit:
+
+| Task | Baseline (one prompt) | Agent | Agent turns / tool calls | Tokens baseline → agent |
+|---|---|---|---|---|
+| `health.gd` (`setget`, signals) | pass | pass | 3 / 3 | 281 → 3,714 |
+| `enemy_spawner.gd` (`yield`, `instance()`, string `connect`) | pass | pass | 3 / 3 | 385 → 4,582 |
+| `hud.gd` (`Tween` node, `OS.window_fullscreen`) | pass | not run (request timed out) | | 417 → – |
+| `save_game.gd` (`File`, `to_json`) | pass | not run (daily quota) | | 386 → – |
+
+What this shows so far: a strong current model already ports these scripts correctly in one prompt (the baseline outputs use `create_tween()`, `@onready`, `DisplayServer`, `FileAccess`). The agent got the same result for about 10× the tokens. The tool loop should matter more for smaller or local models and for longer files, which is the next thing to measure. Four tasks and one run are far too few to quote a pass-rate difference.
+
+Running this eval also found two client bugs, now fixed: Gemini requires each tool call's `thought_signature` to be sent back on the next turn, and a daily-quota 429 was being retried, which wasted the remaining quota.
+
 ## Code
 `packages/cli/src/agent/models.ts` (providers), `packages/cli/src/agent/port.ts` (loop, tools, trace), tests in `src/__tests__/portAgent.test.ts` (a scripted model, no network).
