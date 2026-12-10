@@ -6,3 +6,6 @@ allowBuilds:
   esbuild: true
   argon2: true
   mongodb-memory-server: true
+
+minimumReleaseAgeExclude:
+  - '@anthropic-ai/sdk@1.19.0'

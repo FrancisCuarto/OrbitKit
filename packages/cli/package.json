@@ -60,9 +60,11 @@
     "test": "vitest run",
     "build:docs": "node scripts/build-godot-docs.mjs",
     "eval:docs": "node scripts/eval-docs-search.mjs",
+    "eval:port": "node scripts/eval-port.mjs",
     "postinstall": "node bin/postinstall.js"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.19.0",
     "@modelcontextprotocol/sdk": "1.32.2",
     "adm-zip": "^0.5.16",
     "commander": "^13.1.0",

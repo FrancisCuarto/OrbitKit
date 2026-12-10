@@ -410,6 +410,67 @@ export function createCli(): Command {
     });
 
   // Command group: mcp
+  program
+    .command('port <file>')
+    .description('Port a Godot 3 GDScript file to Godot 4 with an AI agent that checks its work with the Godot parser and docs')
+    .option('-p, --provider <name>', 'anthropic, openai, gemini, groq, openrouter, mistral, cerebras, together, deepseek, ollama, lmstudio', 'anthropic')
+    .option('-m, --model <id>', 'Model id (default for anthropic: claude-opus-5-5)')
+    .option('--base-url <url>', 'Any OpenAI-compatible endpoint')
+    .option('--key-env <name>', 'Environment variable holding the API key')
+    .option('-o, --out <file>', 'Where to write the result (default: <name>.godot4.gd next to the input)')
+    .option('--write', 'Replace the input file (the original is kept as <file>.godot3.bak)')
+    .option('--max-steps <n>', 'Maximum model turns', '15')
+    .action(async (file: string, opts: { provider: string; model?: string; baseUrl?: string; keyEnv?: string; out?: string; write?: boolean; maxSteps: string }) => {
+      const fsp = await import('node:fs/promises');
+      const { createAgentModel } = await import('./agent/models.js');
+      const { portScript, saveTrace } = await import('./agent/port.js');
+      const { findProjectRoot } = await import('./mcp/godotProject.js');
+      const abs = path.resolve(file);
+      let source: string;
+      try {
+        source = await fsp.readFile(abs, 'utf8');
+      } catch {
+        console.error(`Cannot read ${file}`);
+        process.exitCode = 1;
+        return;
+      }
+      let model;
+      try {
+        model = createAgentModel({ provider: opts.provider, model: opts.model, baseUrl: opts.baseUrl, keyEnv: opts.keyEnv });
+      } catch (e) {
+        console.error((e as Error).message);
+        process.exitCode = 1;
+        return;
+      }
+      console.log(`Porting ${path.basename(abs)} with ${model.id}…`);
+      const res = await portScript(model, source, {
+        fileName: path.basename(abs),
+        maxSteps: Number(opts.maxSteps) || 15,
+        onStep: (e) => {
+          if (e.kind === 'tool') console.log(`  ${e.ok ? '✓' : '✗'} ${e.name}${e.arg ? ` ${e.arg}` : ''}  (${e.ms} ms)`);
+        }
+      });
+      const tokens = `${res.inputTokens.toLocaleString()} in / ${res.outputTokens.toLocaleString()} out tokens`;
+      console.log(`\n${res.accepted ? '✓ Accepted' : '✗ Not accepted'} after ${res.steps} turn(s), ${res.toolCalls} tool call(s), ${tokens}, ${(res.ms / 1000).toFixed(1)} s.`);
+      if (!res.parserRan) console.log('  Note: Godot was not found (set GODOT_BIN), so only the Godot 3 rules were checked.');
+      if (res.notes) console.log(`  Notes: ${res.notes}`);
+      for (const d of res.remaining) console.log(`  line ${d.line}: ${d.message}`);
+      if (res.code) {
+        let dest = opts.out ? path.resolve(opts.out) : abs.replace(/\.gd$/, '') + '.godot4.gd';
+        if (opts.write) {
+          await fsp.copyFile(abs, `${abs}.godot3.bak`);
+          dest = abs;
+        }
+        await fsp.writeFile(dest, res.code);
+        console.log(`  Wrote ${path.relative(process.cwd(), dest) || dest}${opts.write ? ` (original saved as ${path.basename(abs)}.godot3.bak)` : ''}`);
+      } else {
+        console.log('  The model produced no code.');
+      }
+      const root = findProjectRoot(path.dirname(abs));
+      if (root) console.log(`  Trace: ${path.relative(process.cwd(), await saveTrace(root, abs, res))}`);
+      if (!res.accepted) process.exitCode = 2;
+    });
+
   const docsCmd = program.command('docs').description('Search the bundled Godot 4 class reference (same engine as the MCP tools)');
 
   docsCmd
