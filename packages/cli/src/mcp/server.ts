@@ -5,6 +5,7 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod';
 import { findProjectRoot, parseProjectGodot, parseTscn, renderSceneTree, resolveInProject, toResPath } from './godotProject.js';
 import { formatDiagnostics, godotParserCheck, lintGodot3Patterns } from './gdscriptCheck.js';
+import { formatClassRef, formatSearch, getGodotDocs, type EntryKind } from './godotDocs.js';
 
 export interface VgsfMcpOptions {
   /** Directory the client launched us in; the Godot project is searched upwards from here. */
@@ -40,7 +41,8 @@ export function createVgsfMcpServer(opts: VgsfMcpOptions): McpServer {
     { name: 'vgskillframe', version: opts.version },
     {
       instructions:
-        'Godot 4 project tools. Use gdscript_check before finishing any GDScript change, godot_scene_tree to understand a .tscn ' +
+        'Godot 4 project tools. Use godot_docs_search / godot_class_ref to confirm Godot 4 APIs instead of relying on memory ' +
+        '(many Godot 3 names changed), gdscript_check before finishing any GDScript change, godot_scene_tree to understand a .tscn ' +
         'without reading raw text, and godot_last_crash when the user reports the game crashed.'
     }
   );
@@ -75,6 +77,52 @@ export function createVgsfMcpServer(opts: VgsfMcpOptions): McpServer {
           `Input actions: ${info.inputActions.join(', ') || 'none (only built-in ui_* actions)'}`
         ].join('\n')
       );
+    }
+  );
+
+  const KINDS = ['class', 'method', 'property', 'signal', 'constant', 'annotation', 'theme_item', 'constructor', 'operator'] as const;
+
+  server.registerTool(
+    'godot_docs_search',
+    {
+      title: 'Search Godot 4 docs',
+      description:
+        'Searches the official Godot 4 class reference (bundled, works offline) for classes, methods, properties, signals and ' +
+        'annotations. Accepts natural language ("check if the player is on the floor") or API names, and flags Godot 3 names.',
+      inputSchema: {
+        query: z.string().min(1).describe('What you are looking for, in words or API names'),
+        class: z.string().optional().describe('Only this class and the classes it inherits from, e.g. "CharacterBody2D"'),
+        kind: z.enum(KINDS).optional().describe('Only this kind of entry'),
+        limit: z.number().int().min(1).max(25).optional().describe('Number of results (default 8)')
+      },
+      annotations: READ_ONLY
+    },
+    async ({ query, class: className, kind, limit }) => {
+      const docs = getGodotDocs();
+      if (className && !docs.getClass(className)) {
+        return fail(`Class "${className}" not found in Godot ${docs.version}. Did you mean: ${docs.suggestClasses(className).join(', ')}?`);
+      }
+      const hits = docs.search(query, { limit, className, kinds: kind ? [kind as EntryKind] : undefined });
+      return text(formatSearch(docs, query, hits));
+    }
+  );
+
+  server.registerTool(
+    'godot_class_ref',
+    {
+      title: 'Godot 4 class reference',
+      description:
+        'Full reference for a Godot 4 class (inheritance, description, properties, methods, signals, constants) or, with `member`, ' +
+        'the exact signature and description of one method/property/signal, including inherited ones.',
+      inputSchema: {
+        class: z.string().min(1).describe('Class name, e.g. "CharacterBody2D", "@GDScript", "@GlobalScope"'),
+        member: z.string().optional().describe('Method, property, signal or constant name, e.g. "move_and_slide"')
+      },
+      annotations: READ_ONLY
+    },
+    async ({ class: className, member }) => {
+      const r = formatClassRef(getGodotDocs(), className, member);
+      return r.ok ? text(r.text) : fail(r.text);
     }
   );
 

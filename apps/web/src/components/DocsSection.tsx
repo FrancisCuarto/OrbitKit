@@ -84,7 +84,7 @@ export function DocsSection({ lang }: Props) {
                       </span>
                     </div>
                     <span className="text-xs bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded font-mono">
-                      v0.9.0
+                      v0.10.0
                     </span>
                   </div>
                   <code className="block p-3 rounded-lg bg-godot-950 font-mono text-xs sm:text-sm text-godot-300 border border-godot-border">
@@ -273,7 +273,7 @@ export function DocsSection({ lang }: Props) {
                 {
                   id: 'vgskillframe',
                   name: 'vgskillframe (built into the CLI)',
-                  desc: 'Five read-only tools for your agent: godot_project_info, godot_scene_tree (.tscn hierarchy), gdscript_check (Godot 3 mistakes + the real Godot parser), godot_editor_state (scene open in the editor) and godot_last_crash (Blackbox).',
+                  desc: 'Seven read-only tools for your agent: godot_docs_search and godot_class_ref (official Godot 4.7 class reference, offline), godot_project_info, godot_scene_tree (.tscn hierarchy), gdscript_check (Godot 3 mistakes + the real Godot parser), godot_editor_state (scene open in the editor) and godot_last_crash (Blackbox).',
                   cmd: 'vgskillframe mcp add vgskillframe'
                 },
                 {

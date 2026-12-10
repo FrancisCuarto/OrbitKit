@@ -19,6 +19,8 @@ const PAGES = [
 ];
 
 const MCP_TOOLS = [
+  { name: 'godot_docs_search', es: 'Busca en la referencia oficial de Godot 4.7, sin conexión', en: 'Searches the official Godot 4.7 reference, offline' },
+  { name: 'godot_class_ref', es: 'Firma y descripción exactas de una clase o método', en: 'Exact signature and description of a class or method' },
   { name: 'godot_project_info', es: 'Escena principal, autoloads, plugins y acciones de input', en: 'Main scene, autoloads, plugins and input actions' },
   { name: 'godot_scene_tree', es: 'Un .tscn como árbol de nodos legible', en: 'A .tscn as a readable node tree' },
   { name: 'gdscript_check', es: 'Errores de Godot 3 en Godot 4 + el parser real de Godot', en: 'Godot 3 habits in Godot 4 + the real Godot parser' },
@@ -57,7 +59,7 @@ export function ReleaseHighlights({ lang }: { lang: Language }) {
     <section id="whats-new" className="relative z-10 py-20 px-4 max-w-7xl mx-auto border-t border-godot-border/60">
       <div className="max-w-3xl mx-auto mb-12 text-center space-y-3">
         <span className="inline-flex items-center px-2.5 py-1 rounded bg-emerald-500/10 border border-emerald-500/30 text-xs font-mono text-emerald-300">
-          {es ? 'Nuevo en v0.8 y v0.9' : 'New in v0.8 and v0.9'}
+          {es ? 'Nuevo en v0.8 – v0.10' : 'New in v0.8 – v0.10'}
         </span>
         <h2 className="text-3xl sm:text-5xl font-black text-white tracking-[-0.03em] [text-wrap:balance]">
           {es ? 'Todo VGSkillFrame, dentro de Godot' : 'All of VGSkillFrame, inside Godot'}
@@ -200,21 +202,21 @@ export function ReleaseHighlights({ lang }: { lang: Language }) {
           </p>
         </div>
       </div>
-      {/* MCP server (v0.9.0) */}
+      {/* MCP server (v0.10.0) */}
       <div className="rounded-xl bg-godot-card border border-godot-border p-6 sm:p-8 mt-6">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           <div className="lg:col-span-5 space-y-4 min-w-0">
             <div className="inline-flex items-center space-x-2 text-sky-300 text-xs font-mono">
               <Plug className="w-4 h-4" />
-              <span>vgskillframe mcp serve · v0.9.0</span>
+              <span>vgskillframe mcp serve · v0.10.0</span>
             </div>
             <h3 className="text-xl font-extrabold text-white tracking-tight [text-wrap:balance]">
               {es ? 'Un servidor MCP propio, dentro de la CLI' : 'Its own MCP server, built into the CLI'}
             </h3>
             <p className="text-sm text-slate-300 leading-relaxed [text-wrap:pretty]">
               {es
-                ? 'Tu agente (Claude Code, Cursor, Windsurf…) lee el proyecto y valida GDScript con el parser real de Godot antes de proponerte código. Solo lectura y siempre dentro de la carpeta del proyecto. init lo configura en .mcp.json.'
-                : 'Your agent (Claude Code, Cursor, Windsurf…) reads the project and validates GDScript with the real Godot parser before proposing code. Read-only and always confined to the project folder. init configures it in .mcp.json.'}
+                ? 'Tu agente (Claude Code, Cursor, Windsurf…) consulta la documentación oficial de Godot 4 en vez de inventar APIs de Godot 3, lee el proyecto y valida GDScript con el parser real antes de proponerte código. Solo lectura y siempre dentro de la carpeta del proyecto. init lo configura en .mcp.json.'
+                : 'Your agent (Claude Code, Cursor, Windsurf…) looks up the official Godot 4 docs instead of inventing Godot 3 APIs, reads the project and validates GDScript with the real parser before proposing code. Read-only and always confined to the project folder. init configures it in .mcp.json.'}
             </p>
             <CopyLine cmd="vgskillframe mcp add vgskillframe" />
             <p className="text-xs text-slate-500">

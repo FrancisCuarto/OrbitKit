@@ -69,3 +69,6 @@ Useful flags: `--skill <id>`, `--task <id>`, `--runs <n>`, `--concurrency <n>`, 
 - The seed set covers 3 skills (10 tasks). Adding a task is one JSON file; `pnpm test` validates it.
 
 See [`packages/evals/README.md`](../packages/evals/README.md) for the task format.
+
+## Related: docs retrieval eval
+The MCP server's `godot_docs_search` has its own retrieval eval (recall@k and MRR on a held-out query split). See [mcp.md](mcp.md#retrieval-eval).

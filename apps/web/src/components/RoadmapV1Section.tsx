@@ -25,8 +25,8 @@ export interface GameEngineV1 {
   versionTarget: string;
   badgeEs: string;
   badgeEn: string;
-  statusEs: 'Disponible hoy (v0.9.0)' | 'En Desarrollo Activo' | 'Diseñado para v1.0.0';
-  statusEn: 'Available Today (v0.9.0)' | 'In Active Development' | 'Designed for v1.0.0';
+  statusEs: 'Disponible hoy (v0.10.0)' | 'En Desarrollo Activo' | 'Diseñado para v1.0.0';
+  statusEn: 'Available Today (v0.10.0)' | 'In Active Development' | 'Designed for v1.0.0';
   statusColor: string;
   color: string;
   languages: string[];
@@ -61,8 +61,8 @@ export const GAME_ENGINES_V1: GameEngineV1[] = [
     versionTarget: 'v4.3 / 4.4+',
     badgeEs: 'Motor Insignia',
     badgeEn: 'Flagship Engine',
-    statusEs: 'Disponible hoy (v0.9.0)',
-    statusEn: 'Available Today (v0.9.0)',
+    statusEs: 'Disponible hoy (v0.10.0)',
+    statusEn: 'Available Today (v0.10.0)',
     statusColor: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30',
     color: '#478cbf',
     languages: ['GDScript 4.3+', 'C# (.NET 8)', 'GDExtension C++'],
@@ -439,8 +439,8 @@ export const GAME_ENGINES_V1: GameEngineV1[] = [
     versionTarget: 'Blender 4.3 / Houdini 20',
     badgeEs: 'Pipeline 3D & Procedural',
     badgeEn: '3D & Procedural Pipeline',
-    statusEs: 'Disponible hoy (v0.9.0)',
-    statusEn: 'Available Today (v0.9.0)',
+    statusEs: 'Disponible hoy (v0.10.0)',
+    statusEn: 'Available Today (v0.10.0)',
     statusColor: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30',
     color: '#e67e22',
     languages: ['Python (bpy)', 'VEX / HDA', 'glTF 2.0 / USD'],

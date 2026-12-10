@@ -145,6 +145,8 @@ VGSkillFrame ships its **own MCP server inside the CLI**, so there is nothing el
 | `gdscript_check` | Godot 3 habits that break in Godot 4 (`yield`, `export`, `KinematicBody`, string `connect`…) **plus the real Godot parser** when Godot is installed. |
 | `godot_editor_state` | The scene currently open in the editor (exported by the VGSkillFrame tab). |
 | `godot_last_crash` | Last game run from the Blackbox: errors with `file:line` and the inputs before them. |
+| `godot_docs_search` | Searches the **official Godot 4.7 class reference** (bundled, offline) in plain words or API names, and flags Godot 3 names. Retrieval measured: R@5 96% on a held-out query set. |
+| `godot_class_ref` | Exact signature and description of a class or member, including inherited members. |
 
 All tools are read-only and cannot leave the project folder. Optionally add **`ctx7`** (Context7 by Upstash) for version-specific docs:
 

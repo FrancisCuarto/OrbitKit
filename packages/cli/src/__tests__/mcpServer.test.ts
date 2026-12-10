@@ -9,6 +9,8 @@ import { createVgsfMcpServer } from '../mcp/server.js';
 import { parseProjectGodot, parseTscn, renderSceneTree, resolveInProject, findProjectRoot } from '../mcp/godotProject.js';
 import { lintGodot3Patterns, parseGodotErrors } from '../mcp/gdscriptCheck.js';
 import { installMcpServer, pruneDeadMcpServers } from '../core/mcpManager.js';
+import { getGodotDocs, tokenize, stem, formatClassRef } from '../mcp/godotDocs.js';
+import { evaluateRetrieval, loadRetrievalQueries } from '../mcp/docsEval.js';
 
 const PROJECT = `config_version=5
 
@@ -152,7 +154,15 @@ describe('MCP server (in-memory client)', () => {
 
   it('lists five read-only tools', async () => {
     const { tools } = await client.listTools();
-    expect(tools.map((t) => t.name).sort()).toEqual(['gdscript_check', 'godot_editor_state', 'godot_last_crash', 'godot_project_info', 'godot_scene_tree']);
+    expect(tools.map((t) => t.name).sort()).toEqual([
+      'gdscript_check',
+      'godot_class_ref',
+      'godot_docs_search',
+      'godot_editor_state',
+      'godot_last_crash',
+      'godot_project_info',
+      'godot_scene_tree'
+    ]);
     expect(tools.every((t) => t.annotations?.readOnlyHint)).toBe(true);
   });
 
@@ -224,5 +234,63 @@ describe('.mcp.json migration', () => {
     expect(legacy.success).toBe(false);
     expect(legacy.message).toMatch(/never published/);
     await fs.rm(dir, { recursive: true, force: true });
+  });
+});
+
+describe('Godot docs search (bundled class reference)', () => {
+  const docs = getGodotDocs();
+
+  it('tokenizes identifiers and prose consistently', () => {
+    expect(tokenize('CharacterBody2D')).toEqual(['characterbody2d', 'character', 'body', '2d']);
+    expect(tokenize('is_on_floor')).toEqual(['is_on_floor', 'floor']);
+    expect(stem('paused')).toBe(stem('pause'));
+    expect(stem('entered')).toBe(stem('enters'));
+  });
+
+  it('finds the Godot 4 API for natural-language and Godot 3 queries', () => {
+    expect(docs.search('instantiate a PackedScene', { limit: 3 }).map((h) => h.id)).toContain('PackedScene.instantiate');
+    expect(docs.search('KinematicBody2D velocity', { limit: 3 }).map((h) => h.id)).toContain('CharacterBody2D.velocity');
+    expect(docs.notesFor('KinematicBody2D velocity')).toEqual([{ from: 'KinematicBody2D', to: 'CharacterBody2D' }]);
+    // A plain English word is not treated as the Godot 3 class "File".
+    expect(docs.notesFor('change to another scene file')).toEqual([]);
+  });
+
+  it('filters by class including inherited members', () => {
+    const hits = docs.search('queue free', { className: 'CharacterBody2D', limit: 5 });
+    expect(hits[0].id).toBe('Node.queue_free');
+    expect(hits.every((h) => docs.ancestry('CharacterBody2D').includes(h.entry.c))).toBe(true);
+  });
+
+  it('returns class and member references, with suggestions on misses', () => {
+    const cls = formatClassRef(docs, 'characterbody2d');
+    expect(cls.ok).toBe(true);
+    expect(cls.text).toMatch(/^# CharacterBody2D\nInherits: PhysicsBody2D → CollisionObject2D → Node2D/);
+    const member = formatClassRef(docs, 'CharacterBody2D', 'queue_free()');
+    expect(member.text).toMatch(/Inherited by CharacterBody2D from Node/);
+    const old = formatClassRef(docs, 'KinematicBody2D');
+    expect(old.ok).toBe(false);
+    expect(old.text).toMatch(/Did you mean: CharacterBody2D/);
+  });
+
+  it('keeps retrieval quality on the held-out eval set', () => {
+    const m = evaluateRetrieval(docs, loadRetrievalQueries().filter((q) => q.split === 'test'));
+    // Measured 0.96 / 0.70 for 4.7.2-stable; thresholds leave room for index rebuilds.
+    expect(m.recallAt5).toBeGreaterThanOrEqual(0.85);
+    expect(m.mrr).toBeGreaterThanOrEqual(0.6);
+  });
+
+  it('serves docs through MCP', async () => {
+    const server = createVgsfMcpServer({ cwd: os.tmpdir(), version: 'test' });
+    const c = new Client({ name: 't', version: '0' });
+    const [a, b] = InMemoryTransport.createLinkedPair();
+    await Promise.all([server.connect(a), c.connect(b)]);
+    const r = (await c.callTool({ name: 'godot_docs_search', arguments: { query: 'check if player is on the floor', limit: 5 } })) as {
+      content: { text: string }[];
+    };
+    expect(r.content[0].text).toMatch(/is_on_floor\(\) -> bool/);
+    const bad = (await c.callTool({ name: 'godot_class_ref', arguments: { class: 'Spatial' } })) as { isError?: boolean; content: { text: string }[] };
+    expect(bad.isError).toBe(true);
+    expect(bad.content[0].text).toMatch(/Node3D/);
+    await c.close();
   });
 });

@@ -32,7 +32,7 @@
 
 ## Supported MCP Servers
 - `ctx7`: Context7 by Upstash (`npx -y ctx7 mcp`) — live version-locked API documentation.
-- `vgskillframe`: built into the CLI (`npx -y @francisiv/vgskillframe@latest mcp serve`). Read-only tools: `godot_project_info`, `godot_scene_tree`, `gdscript_check` (Godot 3 mistakes + real Godot parser), `godot_editor_state`, `godot_last_crash`.
+- `vgskillframe`: built into the CLI (`npx -y @francisiv/vgskillframe@latest mcp serve`). Read-only tools: `godot_project_info`, `godot_scene_tree`, `gdscript_check` (Godot 3 mistakes + real Godot parser), `godot_editor_state`, `godot_last_crash`, plus `godot_docs_search` and `godot_class_ref` over the bundled official Godot 4.7 class reference (offline).
 
 ## Links
 - NPM Package: https://www.npmjs.com/package/@francisiv/vgskillframe

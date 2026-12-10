@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.0 — 2026-12-10
+
+### Added
+- MCP tools `godot_docs_search` and `godot_class_ref` over the official Godot 4.7.2 class reference, bundled in the package (works offline). Godot 3 names in queries are flagged with their Godot 4 replacement.
+- Retrieval eval for docs search (`pnpm eval:docs`): 50 queries split dev/test. On the held-out test split, R@5 went from 68% (plain BM25) to 96%, MRR from 0.531 to 0.696. See [docs/mcp.md](docs/mcp.md#retrieval-eval).
+
 ## 0.9.0 — 2026-12-10
 
 ### Added
