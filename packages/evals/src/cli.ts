@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { runEvals, loadTasks } from './runner.js';
 import { renderMarkdown } from './report.js';
-import { AnthropicProvider, MockProvider } from './providers.js';
+import { MockProvider, PRESETS, createProvider } from './providers.js';
 import type { Provider } from './types.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -34,14 +34,20 @@ async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.help) {
     console.log(`Usage: pnpm --filter @devdock/evals eval -- [options]
-  --model <id>        Model id (default: claude-sonnet-5-5)
+  --provider <name>   anthropic (default) | ${Object.keys(PRESETS).join(' | ')}
+  --model <id>        Model id (default for anthropic: claude-sonnet-5-5; required for other providers)
+  --base-url <url>    Any OpenAI-compatible endpoint (use with --provider custom)
+  --key-env <NAME>    Env var that holds the API key (default depends on provider)
+  --rpm <n>           Cap requests per minute — set this for free tiers (e.g. 10)
+  --max-tokens <n>    Output cap per answer (default 2048; raise for reasoning models)
   --runs <n>          Samples per task and condition (default: 1)
   --skill <id>        Only tasks for this skill
   --task <id>         Only this task
   --concurrency <n>   Parallel requests (default: 4)
   --godot <path>      Godot binary for compile checks (default: $GODOT_BIN or "godot")
   --dry-run           Use a mock provider: validates the pipeline, costs nothing, proves nothing
-Requires ANTHROPIC_API_KEY for real runs.`);
+Keys are read from environment variables only (ANTHROPIC_API_KEY, GEMINI_API_KEY, GROQ_API_KEY, ...), never from flags.
+Free options: ${Object.entries(PRESETS).filter(([, v]) => /free/.test(v.note)).map(([k]) => k).join(', ')}.`);
     return;
   }
 
@@ -51,15 +57,17 @@ Requires ANTHROPIC_API_KEY for real runs.`);
   if (tasks.length === 0) throw new Error('No tasks match the given filters.');
 
   const dryRun = args['dry-run'] === true;
-  const model = typeof args.model === 'string' ? args.model : 'claude-sonnet-5-5';
-  let provider: Provider;
-  if (dryRun) {
-    provider = new MockProvider(() => 'var x = 1');
-  } else {
-    const key = process.env.ANTHROPIC_API_KEY;
-    if (!key) throw new Error('Set ANTHROPIC_API_KEY (your own key) or use --dry-run.');
-    provider = new AnthropicProvider(key, model);
-  }
+  const providerName = typeof args.provider === 'string' ? args.provider : 'anthropic';
+  const model = typeof args.model === 'string' ? args.model : providerName === 'anthropic' ? 'claude-sonnet-5-5' : '';
+  if (!dryRun && !model) throw new Error(`--model is required for provider "${providerName}" (model ids change often; check the provider's docs).`);
+  const str = (v: unknown) => (typeof v === 'string' ? v : undefined);
+  const provider: Provider = dryRun
+    ? new MockProvider(() => 'var x = 1')
+    : createProvider({
+        provider: providerName, model, baseUrl: str(args['base-url']), keyEnv: str(args['key-env']),
+        maxTokens: args['max-tokens'] ? Number(args['max-tokens']) : undefined,
+        rpm: args.rpm ? Number(args.rpm) : undefined
+      });
 
   const godotBin = findGodot(typeof args.godot === 'string' ? args.godot : undefined);
   if (!godotBin) console.warn('! Godot binary not found: compile checks will be skipped (set --godot or GODOT_BIN).');
@@ -79,8 +87,10 @@ Requires ANTHROPIC_API_KEY for real runs.`);
   if (!dryRun) {
     const dir = path.join(root, 'results');
     await fs.mkdir(dir, { recursive: true });
+    const slug = `${providerName}-${model}`.replace(/[^a-zA-Z0-9._-]+/g, '_');
     await fs.writeFile(path.join(dir, 'latest.md'), md);
-    await fs.writeFile(path.join(dir, `${date}-${model}.json`), JSON.stringify(results, null, 2));
+    await fs.writeFile(path.join(dir, `${date}-${slug}.md`), md);
+    await fs.writeFile(path.join(dir, `${date}-${slug}.json`), JSON.stringify(results, null, 2));
     console.log(`Saved to ${path.relative(process.cwd(), dir)}/`);
   }
 }

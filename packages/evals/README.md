@@ -3,11 +3,44 @@
 Runs the same Godot 4 task twice — **baseline** (no skill) and **with-skill** (the skill's `SKILL.md` as system prompt) — grades both answers automatically and reports the difference in pass rate and token cost.
 
 ```bash
-export ANTHROPIC_API_KEY=sk-ant-...        # your own key; never stored or logged
+# Anthropic (default)
+export ANTHROPIC_API_KEY=...
 pnpm --filter @devdock/evals eval -- --runs 5
-pnpm --filter @devdock/evals eval -- --skill godot4-syntax-guardian --model claude-opus-5-5
+
+# Free tiers: slow down to the provider's rate limit with --rpm
+export GEMINI_API_KEY=...
+pnpm --filter @devdock/evals eval -- --provider gemini --model <model-id> --rpm 10
+
+# 100% local and free, no key (Ollama must be running)
+pnpm --filter @devdock/evals eval -- --provider ollama --model <pulled-model>
+
+# Any other OpenAI-compatible server
+export MY_KEY=...
+pnpm --filter @devdock/evals eval -- --provider custom --base-url https://host/v1 --key-env MY_KEY --model <id>
+
 pnpm --filter @devdock/evals eval -- --dry-run   # offline pipeline check, proves nothing about any model
 ```
+
+## Providers
+`anthropic` plus anything that speaks the OpenAI `/chat/completions` dialect. Built-in presets (endpoint + env var name):
+
+| Provider | Env var | Cost |
+|---|---|---|
+| `gemini` | `GEMINI_API_KEY` | free tier (Google AI Studio) |
+| `groq` | `GROQ_API_KEY` | free tier |
+| `cerebras` | `CEREBRAS_API_KEY` | free tier |
+| `mistral` | `MISTRAL_API_KEY` | free experimentation tier |
+| `openrouter` | `OPENROUTER_API_KEY` | some models are `:free` |
+| `ollama`, `lmstudio` | none | local, free |
+| `openai`, `together`, `deepseek` | `OPENAI_API_KEY`, `TOGETHER_API_KEY`, `DEEPSEEK_API_KEY` | paid |
+
+Notes:
+- Keys are read **only from environment variables**, never from flags (shell history) and never written to results.
+- Model ids and free-tier limits change often, so `--model` is required and presets only store endpoints. Check the provider's docs.
+- Free tiers rate-limit hard: use `--rpm`, lower `--concurrency`, and expect 429s to be retried automatically (`Retry-After` is honored).
+- Small or local models will score lower and are noisier; compare baseline vs with-skill **within the same model**, never across models.
+- Reasoning models: `<think>` blocks are stripped before grading; raise `--max-tokens` if answers get cut off.
+- Unsupported params (`temperature`, `max_tokens`) are detected and adapted automatically.
 
 Results land in `results/latest.md` (committed, human-readable) and `results/<date>-<model>.json` (raw answers, git-ignored).
 
