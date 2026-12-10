@@ -116,8 +116,9 @@ describe('DevDock CLI Core Engine', () => {
     });
 
     try {
-      expect(gui.port).toBe(5678);
-      expect(gui.url).toBe('http://localhost:5678');
+      // The server falls back to the next free port when the preferred one is busy (e.g. a running `vgskillframe gui`).
+      expect(gui.port).toBeGreaterThanOrEqual(5678);
+      expect(gui.url).toBe(`http://localhost:${gui.port}`);
 
       // Test GET /
       const resHtml = await fetch(gui.url);
@@ -205,7 +206,7 @@ describe('DevDock CLI Core Engine', () => {
     expect(compareSemver('v1.0.0', '0.9.9')).toBe(1);
 
     const ver = await getCurrentCliVersion();
-    expect(ver).toBe('0.7.0');
+    expect(ver).toBe('0.8.0');
   });
 
   it('automatically installs and enables the VGskillframe Godot Editor plugin on project selection', async () => {

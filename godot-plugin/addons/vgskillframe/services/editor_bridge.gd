@@ -30,7 +30,7 @@ func export_editor_state(editor_interface: Object) -> Dictionary:
 	var ver_info = Engine.get_version_info()
 	var state: Dictionary = {
 		"plugin": "VGskillframe",
-		"plugin_version": "0.5.0",
+		"plugin_version": "0.8.0",
 		"updated_at": Time.get_datetime_string_from_system(true),
 		"project_name": ProjectSettings.get_setting("application/config/name", "Godot Project"),
 		"godot_version": "%s.%s.%s" % [

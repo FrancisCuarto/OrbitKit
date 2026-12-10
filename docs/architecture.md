@@ -33,11 +33,12 @@ VGSkillFrame is an end-to-end tooling and catalog ecosystem tailored for Godot 4
 | Path | Name | Description |
 |---|---|---|
 | `packages/cli` | `@francisiv/vgskillframe` | Standalone CLI tool. Scans Godot projects, manages AI skills and MCP servers. Binary: `vgskillframe` (aliases: `vgskill`, `orbitkit`, `devdock`). |
+| `packages/evals` | `@devdock/evals` | Skill evaluation harness: runs tasks without/with a skill on any LLM provider and grades the GDScript (patterns + headless Godot parse). |
 | `packages/manifest-schema` | `@devdock/manifest-schema` | Zod schema validator, SHA-256 checksum verifier, Zip Slip attack defender. |
 | `packages/shared-types` | `@devdock/shared-types` | TypeScript interfaces for resources, manifests, versions, and API contracts. |
 | `apps/web` | `@devdock/web` | Documentation portal, Engram-inspired aesthetics with Godot palette. |
 | `apps/api` | `@devdock/api` | Central registry REST API with Argon2id auth and rate limiting. |
-| `godot-plugin/addons/vgskillframe` | `vgskillframe` Godot Addon | Native Godot 4 editor plugin for package management inside the engine. |
+| `godot-plugin/addons/vgskillframe` | `vgskillframe` Godot Addon | Godot 4 editor plugin shown as a main-screen tab (Overview, Skills, MCP, Scene, Blackbox, Doctor). Single source of truth: the CLI copies it into its package at build time (`packages/cli/scripts/sync-godot-addon.mjs`). |
 | `catalog.json` | Versioned Catalog | Root catalog with SHA-256 checksums for deterministic skill archives (`skills/*.zip`). |
 
 ---

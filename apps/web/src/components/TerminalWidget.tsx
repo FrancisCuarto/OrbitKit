@@ -25,7 +25,7 @@ export function TerminalWidget({ lang }: Props) {
       labelKey: 'tabInstall',
       command: 'npm install -g @francisiv/vgskillframe',
       output: [
-        '+ @francisiv/vgskillframe@0.7.0',
+        '+ @francisiv/vgskillframe@0.8.0',
         'added 6 packages in 1.1s',
         '✓ vgskillframe, vgskill, and orbitkit commands registered globally in PATH',
         '✓ Godot Editor Plugin auto-configured (addons/vgskillframe)',
@@ -64,8 +64,8 @@ export function TerminalWidget({ lang }: Props) {
       command: 'vgskillframe upgrade',
       output: [
         '🔍 Checking VGSkillFrame CLI version against NPM & GitHub...',
-        '  Installed version: v0.6.4  →  Latest version: v0.7.0',
-        '✓ VGSkillFrame actualizado correctamente: v0.6.4 → v0.7.0'
+        '  Installed version: v0.8.0  →  Latest version: v0.8.0',
+        '✓ VGSkillFrame actualizado correctamente: v0.8.0 → v0.8.0'
       ]
     },
     {
@@ -130,7 +130,7 @@ export function TerminalWidget({ lang }: Props) {
           <div className="w-3 h-3 rounded-full bg-emerald-500/80"></div>
           <span className="ml-2 text-xs text-slate-400 font-sans font-medium flex items-center">
             <Terminal className="w-3.5 h-3.5 mr-1.5 text-godot-400" />
-            terminal — vgskillframe v0.7.0
+            terminal — vgskillframe v0.8.0
           </span>
         </div>
 

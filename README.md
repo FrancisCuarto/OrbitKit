@@ -95,7 +95,7 @@ vgskillframe update --all
 | `vgskillframe ui` *(alias `gui`)* | Launches the interactive VGSkillFrame GUI web dashboard in your browser. |
 | `vgskillframe doctor` | Diagnoses Godot 4 binary, LSP port 6005, and project context. |
 | `vgskillframe scan [dir]` | Recursively scans for Godot projects and inspects installed addons and skills. |
-| `vgskillframe init` | Initializes VGSkillFrame in current game project and installs default skills/MCPs. |
+| `vgskillframe init [--create-project]` | Initializes VGSkillFrame inside a Godot project (requires `project.godot`; `--create-project` creates one). Never runs in your home folder. |
 | `vgskillframe check [--json] [--force]` | Checks remote catalog for new/outdated AI skills and CLI updates (works offline via cache). |
 | `vgskillframe watch` | Foreground watcher that periodically checks and applies safe skill updates. |
 | `vgskillframe autoupdate enable\|disable` | Configures OS-native scheduled checks (`systemd`, `launchd`, `schtasks`). |
@@ -163,10 +163,35 @@ VGSkillFrame continuously detects newly published AI skills and updates to insta
 
 ## 🎮 Godot Engine Editor Plugin
 
-Manage packages, updates, and diagnostics directly from Godot:
-1. The plugin is auto-installed by `vgskillframe init` or can be installed via `vgskillframe plugin install`.
-2. Located in `res://addons/vgskillframe/` and registered in `project.godot`.
-3. A dedicated **VGSkillFrame** dock appears in your Godot Editor right panel with real-time scene hierarchy and skills status.
+VGSkillFrame lives in its own **main-screen tab** of the Godot editor, next to **2D, 3D, Script and AssetLib**.
+
+| Page | What it shows |
+|---|---|
+| **Overview** | Godot version, installed skills, MCP servers, scene size, last game run (OK / crashed) and doctor status. Click any card to jump to it. |
+| **AI Skills** | Searchable cards for every skill in `.agents/skills/`, with install / reinstall. |
+| **MCP Servers** | Servers in `.mcp.json`, enable / disable in one click. |
+| **Scene** | Live hierarchy of the edited scene (exported to `.devdock/editor_state.json` for AI agents). |
+| **Blackbox** | Flight recorder: last run, crashes with `file:line`, and the inputs that led to them. |
+| **Doctor** | Environment checks for your agents. |
+
+1. Installed and enabled automatically by `vgskillframe init` (into `res://addons/vgskillframe/`).
+2. Works on Godot 4.3+ (tested on 4.8).
+
+---
+
+## 📊 Skill Evaluations — do the skills actually help?
+
+`packages/evals` runs each Godot 4 task twice — **without** and **with** a skill — and grades both answers automatically (forbidden/required patterns plus a real `godot --check-only` parse). The report shows the pass-rate delta per skill and the token cost.
+
+```bash
+# Free tier example (Gemini, Groq, Cerebras, Mistral, OpenRouter) or fully local with Ollama
+export GROQ_API_KEY=...
+pnpm --filter @devdock/evals eval -- --provider groq --model <model-id> --rpm 10 --runs 5
+```
+
+Works with **Anthropic or any OpenAI-compatible provider**, including free tiers and local models. Keys are read from environment variables only.
+
+👉 [Read the evaluation guide](docs/evals.md)
 
 ---
 
@@ -200,13 +225,14 @@ feature/<name>  ───►  develop  ───►  stage  ───►  main (
 VGSkillFrame/
 ├── packages/
 │   ├── cli/               # @francisiv/vgskillframe (CLI binary: vgskillframe)
+│   ├── evals/             # Skill evaluation harness (baseline vs with-skill)
 │   ├── manifest-schema/   # Zod manifest schema & security verifications
 │   └── shared-types/      # Shared TypeScript types & API contracts
 ├── apps/
 │   ├── web/               # Official Documentation & Web portal (Vite + React)
 │   └── api/               # Central REST API (Express + Argon2id)
 ├── godot-plugin/
-│   └── addons/vgskillframe/ # Native Godot 4 Editor Addon
+│   └── addons/vgskillframe/ # Godot 4 editor addon (main-screen tab), bundled into the CLI
 └── docs/                  # In-depth architectural & API guides
 ```
 
@@ -218,6 +244,8 @@ VGSkillFrame/
 
 - **Web oficial y documentación interactiva:** [https://vgskillframe.vercel.app](https://vgskillframe.vercel.app)
 - **Instalación global:** `npm install -g @francisiv/vgskillframe`
+- **Pestaña en Godot:** tras `vgskillframe init` (dentro de la carpeta de tu proyecto), aparece la pestaña **VGSkillFrame** junto a 2D, 3D, Script y AssetLib.
+- **Evaluaciones:** `packages/evals` mide si cada skill mejora de verdad al modelo, con cualquier proveedor (incluidos gratuitos y locales).
 
 ---
 

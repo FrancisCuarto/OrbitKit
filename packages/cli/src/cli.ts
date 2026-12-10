@@ -220,7 +220,7 @@ export function createCli(): Command {
         console.log(pc.cyan('  ✓ .devdock/ directory & catalog created'));
         console.log(pc.cyan('  ✓ Default AI Skill installed (.agents/skills/godot4-syntax-guardian)'));
         console.log(pc.cyan('  ✓ Godot LSP MCP configured in .mcp.json'));
-        console.log(pc.gray('\nOpen your project in Godot Editor — the VGskillframe dock is already enabled!\n'));
+        console.log(pc.gray('\nOpen your project in Godot: the VGSkillFrame tab is next to 2D, 3D, Script and AssetLib.\n'));
       } catch (err: any) {
         spinner.fail(pc.red(err instanceof InitRefusedError ? err.message : 'Failed to initialize: ' + err.message));
         process.exitCode = 1;

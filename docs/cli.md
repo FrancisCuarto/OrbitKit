@@ -62,17 +62,23 @@ vgskillframe scan .
 vgskillframe scan ~/Games/
 ```
 
-### `vgskillframe init`
-Initializes VGSkillFrame inside a new or existing Godot project.
+### `vgskillframe init [--create-project]`
+Initializes VGSkillFrame inside an existing Godot project (a folder containing `project.godot`).
 - Creates local `.devdock/` configuration directory.
 - Installs the core `godot4-syntax-guardian` AI skill into `.agents/skills/`.
-- Configures default MCP servers (`godot-lsp`, `godot-docs`) in `.mcp.json`.
-- Installs and enables the `addons/vgskillframe` Godot Editor plugin.
+- Configures the default `godot-lsp` MCP server in `.mcp.json`.
+- Installs and enables the `addons/vgskillframe` editor plugin (the **VGSkillFrame** main-screen tab).
 
 ```bash
 cd my-godot-project
 vgskillframe init
 ```
+
+**Safety rules (since 0.8.0):**
+- If the folder has no `project.godot`, `init` stops and explains why. It never creates one on its own.
+- `--create-project` explicitly creates an empty Godot 4 project in the current folder.
+- `init` always refuses your **home folder** and the **filesystem root**, even with `--create-project`. A `project.godot` there makes Godot's desktop launcher try to *run* that folder as a game ("no main scene defined") instead of opening the editor.
+- The same rules apply to the **Init** button of the web dashboard (`vgskillframe ui`).
 
 ### `vgskillframe check [--json] [--force]`
 Checks the remote `catalog.json` (with ETag + local cache in `~/.local/state/vgskillframe/state.json`) for new AI Skills, outdated project skills, and newer CLI versions without modifying project files.

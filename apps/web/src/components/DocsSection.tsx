@@ -84,7 +84,7 @@ export function DocsSection({ lang }: Props) {
                       </span>
                     </div>
                     <span className="text-xs bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded font-mono">
-                      v0.7.0
+                      v0.8.0
                     </span>
                   </div>
                   <code className="block p-3 rounded-lg bg-godot-950 font-mono text-xs sm:text-sm text-godot-300 border border-godot-border">

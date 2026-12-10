@@ -1,0 +1,17 @@
+# Changelog
+
+## 0.8.0 — 2026-12-10
+
+### Added
+- **Godot editor tab**: the VGSkillFrame dashboard is now a main-screen tab next to 2D, 3D, Script and AssetLib, with Overview, AI Skills, MCP Servers, Scene, Blackbox and Doctor pages.
+- **Blackbox page** in the editor: last game run, crashes with `file:line`, and recent input events.
+- **Skill evaluation harness** (`packages/evals`): measures pass-rate delta with vs without each skill, graded by patterns and a headless Godot parse. Works with Anthropic and any OpenAI-compatible provider, including free tiers (Gemini, Groq, Cerebras, Mistral, OpenRouter) and local models (Ollama, LM Studio). See [docs/evals.md](docs/evals.md).
+- `vgskillframe init --create-project` to explicitly create a new Godot project.
+
+### Changed
+- `vgskillframe init` installs the real addon from `godot-plugin/addons/vgskillframe` (bundled at build time) instead of a hand-written copy, and replaces the addon folder cleanly on reinstall.
+- Website: self-hosted fonts, PWA service worker, long-term asset caching and lighter animations (Lighthouse performance 94 → 98–99).
+
+### Fixed
+- `init` (CLI and the web dashboard's Init button) no longer creates a `project.godot` in arbitrary folders. Run from the home folder, this made Godot's launcher fail with "no main scene defined" instead of opening the editor. It now refuses folders without `project.godot` and always refuses the home folder and filesystem root.
+- The editor tab refreshes correctly on Godot 4.8, where main-screen panels are wrapped in a dock.
