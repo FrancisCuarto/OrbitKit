@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { LayoutDashboard, FlaskConical, ShieldCheck, Plug, Check, Copy } from 'lucide-react';
+import { LayoutDashboard, FlaskConical, ShieldCheck, Plug, Bot, Activity, Check, Copy } from 'lucide-react';
 import { Language } from '../content/translations';
 import { safeCopyToClipboard } from '../utils/clipboard';
 
@@ -59,7 +59,7 @@ export function ReleaseHighlights({ lang }: { lang: Language }) {
     <section id="whats-new" className="relative z-10 py-20 px-4 max-w-7xl mx-auto border-t border-godot-border/60">
       <div className="max-w-3xl mx-auto mb-12 text-center space-y-3">
         <span className="inline-flex items-center px-2.5 py-1 rounded bg-emerald-500/10 border border-emerald-500/30 text-xs font-mono text-emerald-300">
-          {es ? 'Nuevo en v0.8 – v0.10' : 'New in v0.8 – v0.10'}
+          {es ? 'Nuevo en v0.8 – v0.11' : 'New in v0.8 – v0.11'}
         </span>
         <h2 className="text-3xl sm:text-5xl font-black text-white tracking-[-0.03em] [text-wrap:balance]">
           {es ? 'Todo VGSkillFrame, dentro de Godot' : 'All of VGSkillFrame, inside Godot'}
@@ -202,6 +202,53 @@ export function ReleaseHighlights({ lang }: { lang: Language }) {
           </p>
         </div>
       </div>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
+        {/* Port agent (v0.11.0) */}
+        <div className="rounded-xl bg-godot-card border border-godot-border p-6 sm:p-8 space-y-4 min-w-0">
+          <div className="inline-flex items-center space-x-2 text-amber-300 text-xs font-mono">
+            <Bot className="w-4 h-4" />
+            <span>vgskillframe port · v0.11.0</span>
+          </div>
+          <h3 className="text-xl font-extrabold text-white tracking-tight [text-wrap:balance]">
+            {es ? 'Un agente que migra Godot 3 a Godot 4 y se corrige solo' : 'An agent that ports Godot 3 to Godot 4 and checks itself'}
+          </h3>
+          <p className="text-sm text-slate-300 leading-relaxed [text-wrap:pretty]">
+            {es
+              ? 'Escribe el borrador, lo pasa por el parser real de Godot, consulta la documentación oficial y solo termina cuando el script compila. Con Claude o con cualquier proveedor compatible con OpenAI, incluidos los gratuitos y Ollama.'
+              : 'It drafts the script, runs it through the real Godot parser, looks up the official docs, and only finishes once the script parses. With Claude or any OpenAI-compatible provider, including free tiers and Ollama.'}
+          </p>
+          <CopyLine cmd="vgskillframe port scripts/player.gd" />
+          <p className="text-xs text-slate-500">
+            {es ? 'Incluye una evaluación: agente vs. un solo prompt sobre 8 scripts reales de Godot 3.' : 'Ships with an eval: agent vs a single prompt on 8 real Godot 3 scripts.'}{' '}
+            <a href="https://github.com/FrancisCuarto/OrbitKit/blob/main/docs/agent.md" target="_blank" rel="noreferrer" className="text-godot-300 hover:text-white underline underline-offset-2">
+              {es ? 'Guía del agente' : 'Agent guide'}
+            </a>
+          </p>
+        </div>
+
+        {/* Usage stats (v0.11.0) */}
+        <div className="rounded-xl bg-godot-card border border-godot-border p-6 sm:p-8 space-y-4 min-w-0">
+          <div className="inline-flex items-center space-x-2 text-sky-300 text-xs font-mono">
+            <Activity className="w-4 h-4" />
+            <span>vgskillframe mcp stats · v0.11.0</span>
+          </div>
+          <h3 className="text-xl font-extrabold text-white tracking-tight [text-wrap:balance]">
+            {es ? 'Mirá cómo usa tu agente las herramientas' : 'See how your agent uses the tools'}
+          </h3>
+          <p className="text-sm text-slate-300 leading-relaxed [text-wrap:pretty]">
+            {es
+              ? 'Cada llamada al servidor MCP queda en un registro local: herramienta, latencia, errores y cliente. Lo ves en la terminal o en la pestaña de Godot, y las búsquedas sin resultados alimentan las evaluaciones.'
+              : 'Every MCP tool call goes to a local log: tool, latency, errors and client. See it in the terminal or the Godot tab, and feed zero-result searches back into the evals.'}
+          </p>
+          <CopyLine cmd="vgskillframe mcp stats --days 7" />
+          <p className="text-xs text-slate-500">
+            {es
+              ? 'Nada sale de tu máquina. Búsqueda semántica opcional con embeddings (Ollama, Gemini, OpenAI…).'
+              : 'Nothing leaves your machine. Optional semantic search with embeddings (Ollama, Gemini, OpenAI…).'}
+          </p>
+        </div>
+      </div>
+
       {/* MCP server (v0.10.0) */}
       <div className="rounded-xl bg-godot-card border border-godot-border p-6 sm:p-8 mt-6">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">

@@ -68,6 +68,37 @@ pnpm --filter @francisiv/vgskillframe build && pnpm --filter @francisiv/vgskillf
 
 To rebuild the index for another Godot version, see the header of `packages/cli/scripts/build-godot-docs.mjs`.
 
+### Optional: semantic search (embeddings)
+Set `VGSF_EMBEDDINGS` in the MCP server's environment (the `env` block of `.mcp.json`) to add a vector ranker. Results from BM25 and from vectors are fused with Reciprocal Rank Fusion, which needs no score calibration.
+
+| `VGSF_EMBEDDINGS` | Needs |
+|---|---|
+| `ollama` or `ollama:<model>` | Local [Ollama](https://ollama.com), free. Default model `nomic-embed-text`. |
+| `openai[:model]`, `gemini[:model]`, `mistral[:model]` | `OPENAI_API_KEY`, `GEMINI_API_KEY` (free tier), `MISTRAL_API_KEY`. |
+| `openai-compatible:<model>` | `VGSF_EMBEDDINGS_BASE_URL` (+ `VGSF_EMBEDDINGS_API_KEY`). |
+| `transformers[:model]` | `@huggingface/transformers` installed next to the CLI; runs in-process. |
+
+Without a full index, each search embeds only its 50 BM25 candidates (rerank). `vgskillframe docs index` embeds all 25k entries once, which adds pure vector recall. Vectors are cached in `~/.cache/vgskillframe/embeddings/` per model and Godot version. If the embedding call fails, the tool falls back to BM25 and says so.
+
+Measured with `bge-small-en-v1.5` (local, `transformers`), same 50 queries:
+
+| Ranker | Split | R@1 | R@5 | R@10 | MRR |
+|---|---|---|---|---|---|
+| BM25 (default) | dev | 52% | 76% | 100% | 0.631 |
+| BM25 (default) | test | 56% | 96% | 96% | 0.696 |
+| Rerank top 50 | test | 60% | 88% | 96% | 0.735 |
+| Hybrid (full index, RRF) | dev | 64% | 76% | 92% | 0.704 |
+| Hybrid (full index, RRF) | test | 60% | 92% | 96% | 0.726 |
+| Vectors only | test | 56% | 88% | 88% | 0.693 |
+
+Embeddings put the right answer first more often (higher R@1 and MRR), but the tuned BM25 already finds it in the top 5 almost as often, and vectors alone are worse than BM25. That is why semantic search is opt-in. Indexing all entries took 388 s on a laptop CPU with this small model. Reproduce with `node scripts/eval-docs-search.mjs --embed transformers:Xenova/bge-small-en-v1.5` (needs the dev dependency).
+
+## Usage stats
+Each tool call is appended to `<project>/.devdock/mcp-usage.jsonl`: tool, latency, success, response size, the MCP client's name, and a short argument summary (the docs query, scene path or class name; code is stored only as a line count). The log stays on your machine, rotates at 5 MB, and is off with `VGSF_MCP_LOG=0`.
+
+- `vgskillframe mcp stats` prints calls, errors and p50/p95 latency per tool, clients, top docs searches and **searches with no results**. Those are good candidates for `evals/docs-retrieval.json`.
+- The Godot editor tab shows the same counts on its MCP page.
+
 ## Optional: Context7
 `vgskillframe mcp add ctx7` adds [Context7](https://context7.com) (`npx -y ctx7 mcp`) for version-specific documentation lookups.
 
@@ -75,7 +106,7 @@ To rebuild the index for another Godot version, see the header of `packages/cli/
 Older versions wrote `godot-lsp`, `godot-engine-bridge`, `godot-docs`, `godot-scene-inspector` and `godot-gut-runner` into `.mcp.json`, pointing at `@devdock/mcp-*` packages that were **never published**, so agents failed to start them. `vgskillframe init` and `vgskillframe mcp add` now remove those entries (only the ones with `@devdock/mcp-*` arguments; your own servers are never touched) and add `vgskillframe` instead.
 
 ## Development
-- Source: `packages/cli/src/mcp/` (`server.ts`, `godotProject.ts`, `gdscriptCheck.ts`, `godotDocs.ts`, `docsEval.ts`).
+- Source: `packages/cli/src/mcp/` (`server.ts`, `godotProject.ts`, `gdscriptCheck.ts`, `godotDocs.ts`, `embeddings.ts`, `usage.ts`, `docsEval.ts`).
 - Tests: `packages/cli/src/__tests__/mcpServer.test.ts` uses the official SDK client over an in-memory transport; the Godot parser test runs only when Godot is installed.
 - Debug with the MCP Inspector: `npx @modelcontextprotocol/inspector vgskillframe mcp serve`.
 - The server writes nothing to stdout except protocol messages; logs go to stderr.

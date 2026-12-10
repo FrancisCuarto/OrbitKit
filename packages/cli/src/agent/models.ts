@@ -77,7 +77,10 @@ export class AnthropicModel implements AgentModel {
         content: results.map((r) => ({ type: 'tool_result' as const, tool_use_id: r.id, content: r.content, is_error: r.isError || undefined }))
       });
     }
-    const res = await this.client.beta.messages.create({
+    const { default: Anthropic } = await import('@anthropic-ai/sdk');
+    let res: import('@anthropic-ai/sdk').default.Beta.BetaMessage;
+    try {
+      res = await this.client.beta.messages.create({
       model: this.model,
       max_tokens: 16000,
       system: this.system,
@@ -87,7 +90,18 @@ export class AnthropicModel implements AgentModel {
       // On a safety decline the API retries the same request on a fallback model it picks by category.
       betas: ['server-side-fallback-2026-07-01'],
       fallbacks: 'default'
-    });
+      });
+    } catch (e) {
+      // Most specific first; the message is shown to the user as-is.
+      if (e instanceof Anthropic.CredentialsError || e instanceof Anthropic.AuthenticationError) {
+        throw new Error('Anthropic credentials missing or invalid: set ANTHROPIC_API_KEY (or run `ant auth login`).');
+      }
+      if (e instanceof Anthropic.NotFoundError) throw new Error(`Anthropic model "${this.model}" not found. Check --model.`);
+      if (e instanceof Anthropic.RateLimitError) throw new Error('Anthropic rate limit reached. Try again in a minute.');
+      if (e instanceof Anthropic.APIConnectionError) throw new Error(`Could not reach the Anthropic API: ${e.message}`);
+      if (e instanceof Anthropic.APIError) throw new Error(`Anthropic API error ${e.status}: ${e.message}`);
+      throw e;
+    }
     // Keep the full content (thinking and fallback blocks included) so the next request replays it unchanged.
     this.messages.push({ role: 'assistant', content: res.content as never });
     const calls: ToolCall[] = [];
@@ -161,6 +175,8 @@ export class OpenAICompatibleModel implements AgentModel {
         headers: { 'content-type': 'application/json', ...(this.apiKey ? { authorization: `Bearer ${this.apiKey}` } : {}) },
         body: JSON.stringify({ model: this.model, messages: this.messages, tools: this.tools, tool_choice: 'auto', max_tokens: 8192 }),
         signal: AbortSignal.timeout(180_000)
+      }).catch((e: Error & { cause?: { code?: string } }) => {
+        throw new Error(`Could not reach ${this.provider} at ${this.baseUrl} (${e.cause?.code ?? e.message}).${this.provider === 'ollama' || this.provider === 'lmstudio' ? ' Is it running?' : ''}`);
       });
       if (res.status !== 429 && res.status < 500) break;
       // Free tiers rate-limit often: honour Retry-After, else back off.

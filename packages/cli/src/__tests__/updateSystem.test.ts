@@ -202,7 +202,7 @@ describe('OrbitKit Update System — Fase 0 & Fase 1', () => {
     const mockCatalog = makeMockCatalog({
       cli: {
         latest: '1.0.0',
-        minSupported: '0.10.1',
+        minSupported: '0.11.1',
         channel: 'stable'
       }
     });
@@ -230,7 +230,7 @@ describe('OrbitKit Update System — Fase 0 & Fase 1', () => {
     expect(report.newSkills.map((s) => s.id)).toEqual(['godot-dialogue-system']);
 
     // CLI flags
-    expect(report.cli?.current).toBe('0.10.0');
+    expect(report.cli?.current).toBe('0.11.0');
     expect(report.cli?.latest).toBe('1.0.0');
     expect(report.cli?.updateAvailable).toBe(true);
     expect(report.cli?.major).toBe(true);

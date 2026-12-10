@@ -107,6 +107,9 @@ vgskillframe update --all
 | `vgskillframe mcp list` | Lists the supported MCP servers (`vgskillframe`, `ctx7`). |
 | `vgskillframe mcp serve` | Runs the VGSkillFrame MCP server over stdio (your agent starts it from `.mcp.json`). |
 | `vgskillframe mcp add <server-id>` | Configures an MCP server directly into `.mcp.json`. |
+| `vgskillframe mcp stats [--days N]` | How your AI agent used the MCP tools in this project: calls, errors, latency, top and zero-result docs searches. |
+| `vgskillframe docs search <query>` | Searches the bundled Godot 4 class reference from the terminal (`docs ref <Class> [member]` for one entry). |
+| `vgskillframe port <file.gd>` | AI agent that ports a Godot 3 script to Godot 4 and only finishes when the Godot parser accepts it. Any provider. |
 
 ---
 
@@ -190,6 +193,21 @@ VGSkillFrame lives in its own **main-screen tab** of the Godot editor, next to *
 
 ---
 
+## 🤖 Porting agent — Godot 3 → Godot 4
+
+`vgskillframe port player.gd` runs an agent that drafts the Godot 4 version, checks it with the **real Godot parser**, looks up APIs in the official class reference, and can only finish through a `submit_port` tool that rejects drafts with errors. Works with Anthropic (default `claude-opus-5-5`) or any OpenAI-compatible provider, including free tiers and Ollama. It writes `player.godot4.gd` and a JSON trace of every step.
+
+```bash
+export GROQ_API_KEY=...
+vgskillframe port scripts/player.gd --provider groq --model <model-id>
+```
+
+An eval compares the agent against a single prompt on 8 real Godot 3 scripts (`pnpm eval:port`).
+
+👉 [Read the agent guide](https://github.com/FrancisCuarto/OrbitKit/blob/main/docs/agent.md)
+
+---
+
 ## 📊 Skill Evaluations — do the skills actually help?
 
 `packages/evals` runs each Godot 4 task twice — **without** and **with** a skill — and grades both answers automatically (forbidden/required patterns plus a real `godot --check-only` parse). The report shows the pass-rate delta per skill and the token cost.
@@ -257,6 +275,8 @@ VGSkillFrame/
 - **Instalación global:** `npm install -g @francisiv/vgskillframe`
 - **Pestaña en Godot:** tras `vgskillframe init` (dentro de la carpeta de tu proyecto), aparece la pestaña **VGSkillFrame** junto a 2D, 3D, Script y AssetLib.
 - **Evaluaciones:** `packages/evals` mide si cada skill mejora de verdad al modelo, con cualquier proveedor (incluidos gratuitos y locales).
+- **Servidor MCP propio:** búsqueda en la documentación oficial de Godot 4 (con embeddings opcionales), validación con el parser real y estadísticas de uso (`vgskillframe mcp stats`).
+- **Agente de migración:** `vgskillframe port archivo.gd` pasa un script de Godot 3 a Godot 4 y solo termina cuando el parser de Godot lo acepta.
 
 ---
 

@@ -443,13 +443,20 @@ export function createCli(): Command {
         return;
       }
       console.log(`Porting ${path.basename(abs)} with ${model.id}…`);
-      const res = await portScript(model, source, {
+      let res;
+      try {
+        res = await portScript(model, source, {
         fileName: path.basename(abs),
         maxSteps: Number(opts.maxSteps) || 15,
         onStep: (e) => {
           if (e.kind === 'tool') console.log(`  ${e.ok ? '✓' : '✗'} ${e.name}${e.arg ? ` ${e.arg}` : ''}  (${e.ms} ms)`);
         }
-      });
+        });
+      } catch (e) {
+        console.error(`✗ ${(e as Error).message}`);
+        process.exitCode = 1;
+        return;
+      }
       const tokens = `${res.inputTokens.toLocaleString()} in / ${res.outputTokens.toLocaleString()} out tokens`;
       console.log(`\n${res.accepted ? '✓ Accepted' : '✗ Not accepted'} after ${res.steps} turn(s), ${res.toolCalls} tool call(s), ${tokens}, ${(res.ms / 1000).toFixed(1)} s.`);
       if (!res.parserRan) console.log('  Note: Godot was not found (set GODOT_BIN), so only the Godot 3 rules were checked.');

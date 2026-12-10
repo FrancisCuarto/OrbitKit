@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.11.0 — 2026-12-10
+
+### Added
+- **`vgskillframe port <file>`**: an agent that ports a Godot 3 script to Godot 4. It checks drafts with the Godot 3 rules, the real Godot parser and the class reference, and can only finish through `submit_port`, which rejects drafts with errors. Anthropic (official SDK, `claude-opus-5-5`) or any OpenAI-compatible provider, including free tiers and Ollama. Writes a JSON trace per run. Eval with 8 Godot 3 scripts, baseline vs agent (`pnpm eval:port`). See [docs/agent.md](docs/agent.md).
+- **MCP usage stats**: every tool call is logged locally to `.devdock/mcp-usage.jsonl`. `vgskillframe mcp stats` shows calls, errors, latency, clients, top and zero-result docs searches. The Godot tab's MCP page shows an "Agent tool usage" card. `VGSF_MCP_LOG=0` disables logging.
+- **Optional semantic docs search**: `VGSF_EMBEDDINGS` (Ollama, OpenAI, Gemini, Mistral, any OpenAI-compatible endpoint, or transformers.js) adds a vector ranker fused with BM25 via RRF. `vgskillframe docs index` builds the full index. Measured on the test split: MRR 0.696 → 0.726 and R@1 56% → 60%, but R@5 96% → 92%, so BM25 stays the default.
+- `vgskillframe docs search|ref|index` to use the class reference from the terminal.
+
 ## 0.10.0 — 2026-12-10
 
 ### Added

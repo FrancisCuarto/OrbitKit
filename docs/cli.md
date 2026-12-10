@@ -151,6 +151,21 @@ vgskillframe mcp add ctx7
 ### `vgskillframe mcp serve [--project <dir>]`
 Runs the VGSkillFrame MCP server over stdio. You normally never run this yourself: your agent starts it from `.mcp.json`. The Godot project is found by walking up from the current folder, or set with `--project`. See [mcp.md](mcp.md).
 
+### `vgskillframe mcp stats [--project <dir>] [--days <n>] [--json]`
+Summarises the local usage log the MCP server writes (`.devdock/mcp-usage.jsonl`): calls, errors and p50/p95 latency per tool, response size, clients, top docs searches, and docs searches that returned nothing. Nothing leaves your machine; `VGSF_MCP_LOG=0` turns logging off.
+
+### `vgskillframe docs search <query...> [--class <name>] [--limit <n>]`
+Searches the bundled Godot 4 class reference, same ranking as the `godot_docs_search` MCP tool (hybrid when `VGSF_EMBEDDINGS` is set).
+
+### `vgskillframe docs ref <class> [member]`
+Prints a class, or one member's signature and description.
+
+### `vgskillframe docs index`
+Embeds every docs entry once with the provider in `VGSF_EMBEDDINGS`, enabling full vector recall. See [mcp.md](mcp.md#optional-semantic-search-embeddings).
+
+### `vgskillframe port <file> [--provider <name>] [--model <id>] [--out <file> | --write]`
+Ports a Godot 3 script to Godot 4 with an AI agent that checks its own drafts with the Godot parser and the class reference. See [agent.md](agent.md).
+
 ---
 
 ## Environment Variables
@@ -162,3 +177,6 @@ Runs the VGSkillFrame MCP server over stdio. You normally never run this yoursel
 | `VGSKILLFRAME_CONFIG` / `ORBITKIT_CONFIG` | Overrides the path to `config.json`. |
 | `CI=true` | Automatically disables passive background checks and terminal banners. |
 | `NO_COLOR=1` | Disables ANSI colors in terminal output. |
+| `GODOT_BIN` | Godot 4 binary used by `gdscript_check` and `port` (default: `godot` on `PATH`). |
+| `VGSF_EMBEDDINGS` | Optional semantic docs search: `ollama[:model]`, `openai`, `gemini`, `mistral`, `openai-compatible:<model>` or `transformers`. |
+| `VGSF_MCP_LOG=0` | Stops the MCP server from writing `.devdock/mcp-usage.jsonl`. |

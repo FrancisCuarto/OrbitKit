@@ -33,6 +33,8 @@
 ## Supported MCP Servers
 - `ctx7`: Context7 by Upstash (`npx -y ctx7 mcp`) — live version-locked API documentation.
 - `vgskillframe`: built into the CLI (`npx -y @francisiv/vgskillframe@latest mcp serve`). Read-only tools: `godot_project_info`, `godot_scene_tree`, `gdscript_check` (Godot 3 mistakes + real Godot parser), `godot_editor_state`, `godot_last_crash`, plus `godot_docs_search` and `godot_class_ref` over the bundled official Godot 4.7 class reference (offline).
+- `vgskillframe port <file.gd>`: AI agent that ports a Godot 3 script to Godot 4, checking drafts with the real Godot parser and the class reference; any provider (Anthropic, Gemini, Groq, Ollama...).
+- `vgskillframe mcp stats`: local usage stats of the MCP tools (calls, errors, latency, zero-result docs searches).
 
 ## Links
 - NPM Package: https://www.npmjs.com/package/@francisiv/vgskillframe
