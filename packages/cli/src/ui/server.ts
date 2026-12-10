@@ -9,6 +9,7 @@ import { installGodotPlugin } from '../core/pluginManager.js';
 import { updateProject, updateAllProjects } from '../core/updater.js';
 import { runSystemDiagnostics } from '../core/doctor.js';
 import { renderGuiHtml } from './html.js';
+import { ensureGodotProject, InitRefusedError } from '../core/projectGuard.js';
 
 export interface GuiServerOptions {
   port?: number;
@@ -289,14 +290,11 @@ export async function startGuiServer(options: GuiServerOptions = {}): Promise<Gu
         const body = await parseJsonBody(req);
         const target = body.projectDir ? path.resolve(body.projectDir) : baseDir;
 
-        // Auto-create a standard Godot 4 project.godot if not yet present
-        const godotFile = path.join(target, 'project.godot');
         try {
-          await fs.access(godotFile);
-        } catch {
-          const projectName = path.basename(target);
-          const baseConfig = `; Engine configuration file.\n; Initialized by VGskillframe\nconfig_version=5\n\n[application]\n\nconfig/name="${projectName}"\nconfig/features=PackedStringArray("4.3", "Forward Plus")\n`;
-          await fs.writeFile(godotFile, baseConfig, 'utf8');
+          await ensureGodotProject(target, { createProject: body.createProject === true });
+        } catch (e) {
+          if (e instanceof InitRefusedError) return sendJson(res, 400, { success: false, message: e.message });
+          throw e;
         }
 
         // Setup directories

@@ -10,6 +10,7 @@ import { OFFICIAL_GODOT_MCP_SERVERS, installMcpServer, listConfiguredMcpServers 
 import { installGodotPlugin, uninstallGodotPlugin, getGodotPluginStatus } from './core/pluginManager.js';
 import { updateProject, updateAllProjects } from './core/updater.js';
 import { runSystemDiagnostics } from './core/doctor.js';
+import { ensureGodotProject, InitRefusedError } from './core/projectGuard.js';
 import {
   runFlightRecording,
   loadLastFlight,
@@ -190,22 +191,12 @@ export function createCli(): Command {
   program
     .command('init')
     .description('Initialize VGskillframe in the current Godot project')
-    .action(async () => {
+    .option('--create-project', 'Create a new empty project.godot here if the folder is not a Godot project yet')
+    .action(async (opts: { createProject?: boolean }) => {
       const spinner = ora('Initializing VGskillframe in project...').start();
       try {
         const cwd = process.cwd();
-        const godotFile = path.join(cwd, 'project.godot');
-        let createdProjectGodot = false;
-
-        try {
-          await fs.access(godotFile);
-        } catch {
-          // Auto-create a standard Godot 4 project.godot if not yet present
-          const projectName = path.basename(cwd);
-          const baseConfig = `; Engine configuration file.\n; Initialized by VGskillframe\nconfig_version=5\n\n[application]\n\nconfig/name="${projectName}"\nconfig/features=PackedStringArray("4.3", "Forward Plus")\n`;
-          await fs.writeFile(godotFile, baseConfig, 'utf8');
-          createdProjectGodot = true;
-        }
+        const { created: createdProjectGodot } = await ensureGodotProject(cwd, { createProject: opts.createProject });
 
         // Setup directories
         await fs.mkdir(path.join(cwd, '.devdock'), { recursive: true });
@@ -231,7 +222,8 @@ export function createCli(): Command {
         console.log(pc.cyan('  ✓ Godot LSP MCP configured in .mcp.json'));
         console.log(pc.gray('\nOpen your project in Godot Editor — the VGskillframe dock is already enabled!\n'));
       } catch (err: any) {
-        spinner.fail(pc.red('Failed to initialize: ' + err.message));
+        spinner.fail(pc.red(err instanceof InitRefusedError ? err.message : 'Failed to initialize: ' + err.message));
+        process.exitCode = 1;
       }
     });
 
