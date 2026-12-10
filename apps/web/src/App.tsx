@@ -23,6 +23,7 @@ import { Orbit3DScene } from './components/Orbit3DScene';
 import { AnimatedBackground } from './components/AnimatedBackground';
 import { EcosystemCarousel } from './components/EcosystemCarousel';
 import { RoadmapV1Section } from './components/RoadmapV1Section';
+import { ReleaseHighlights } from './components/ReleaseHighlights';
 import { SeoHead } from './components/SeoHead';
 import { safeCopyToClipboard } from './utils/clipboard';
 
@@ -97,11 +98,14 @@ export function App() {
           </a>
 
           {/* Nav links */}
-          <nav className="hidden md:flex items-center space-x-6 text-sm font-medium text-slate-300">
-            <a href="#ecosystem" className="hover:text-white transition">
+          <nav className="hidden md:flex items-center space-x-5 text-sm font-medium text-slate-300 whitespace-nowrap">
+            <a href="#ecosystem" className="hidden 2xl:inline hover:text-white transition">
               {lang === 'es' ? 'Ecosistema 3D' : '3D Ecosystem'}
             </a>
-            <a href="#problem" className="hover:text-white transition">
+            <a href="#whats-new" className="hover:text-emerald-300 transition">
+              {lang === 'es' ? 'Novedades' : "What's new"}
+            </a>
+            <a href="#problem" className="hidden 2xl:inline hover:text-white transition">
               {lang === 'es' ? 'Arquitectura' : 'Architecture'}
             </a>
             <a href="#features" className="hover:text-white transition">
@@ -227,6 +231,9 @@ export function App() {
       <div id="ecosystem" className="relative z-10">
         <EcosystemCarousel lang={lang} />
       </div>
+
+      {/* 3b. What's new in v0.8.0 */}
+      <ReleaseHighlights lang={lang} />
 
       {/* 4. The Architectural Comparison Workbench (Clean Divider Layout, Zero Nested Cards) */}
       <section id="problem" className="relative z-10 py-20 px-4 max-w-7xl mx-auto border-t border-godot-border/60">
