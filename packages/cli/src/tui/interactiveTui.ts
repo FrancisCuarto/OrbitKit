@@ -188,7 +188,7 @@ export async function startInteractiveTui(): Promise<void> {
     },
     {
       label: 'MCP Servers',
-      hint: () => `Configure LSP :6005 & Context7 (${OFFICIAL_GODOT_MCP_SERVERS.length})`,
+      hint: () => `Configure VGSkillFrame MCP & Context7 (${OFFICIAL_GODOT_MCP_SERVERS.length})`,
       action: async () => {
         screen = 'mcp';
         cursor = 0;

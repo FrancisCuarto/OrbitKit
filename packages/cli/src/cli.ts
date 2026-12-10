@@ -6,7 +6,8 @@ import fs from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
 import { scanForGodotProjects, inspectProject } from './core/scanner.js';
 import { CURATED_SKILLS, installSkill, checkSkillUpdates } from './core/skillsManager.js';
-import { OFFICIAL_GODOT_MCP_SERVERS, installMcpServer, listConfiguredMcpServers } from './core/mcpManager.js';
+import { OFFICIAL_GODOT_MCP_SERVERS, installMcpServer, listConfiguredMcpServers, pruneDeadMcpServers } from './core/mcpManager.js';
+import { serveStdio } from './mcp/server.js';
 import { installGodotPlugin, uninstallGodotPlugin, getGodotPluginStatus } from './core/pluginManager.js';
 import { updateProject, updateAllProjects } from './core/updater.js';
 import { runSystemDiagnostics } from './core/doctor.js';
@@ -59,7 +60,8 @@ export function createCli(): Command {
 
   program.hook('postAction', async (_thisCommand, actionCommand) => {
     const cmdName = actionCommand?.name?.() || '';
-    if (!process.argv.includes('--json') && cmdName !== 'check' && cmdName !== 'update') {
+    // 'serve' speaks JSON-RPC on stdout: printing anything there would corrupt the MCP protocol.
+    if (!process.argv.includes('--json') && cmdName !== 'check' && cmdName !== 'update' && cmdName !== 'serve') {
       await printCachedBanner();
     }
   });
@@ -209,8 +211,9 @@ export function createCli(): Command {
         // Install default godot4-syntax-guardian skill
         await installSkill(cwd, 'godot4-syntax-guardian');
 
-        // Configure default godot-lsp MCP server
-        await installMcpServer(cwd, 'godot-lsp');
+        // Configure the VGSkillFrame MCP server (and drop unpublished servers older versions added)
+        const pruned = await pruneDeadMcpServers(cwd);
+        await installMcpServer(cwd, 'vgskillframe');
 
         spinner.succeed(pc.green('VGskillframe initialized successfully!'));
         if (createdProjectGodot) {
@@ -219,7 +222,8 @@ export function createCli(): Command {
         console.log(pc.cyan('  ✓ Godot Editor Plugin installed & enabled (addons/vgskillframe/plugin.cfg)'));
         console.log(pc.cyan('  ✓ .devdock/ directory & catalog created'));
         console.log(pc.cyan('  ✓ Default AI Skill installed (.agents/skills/godot4-syntax-guardian)'));
-        console.log(pc.cyan('  ✓ Godot LSP MCP configured in .mcp.json'));
+        console.log(pc.cyan('  ✓ VGSkillFrame MCP server configured in .mcp.json'));
+        if (pruned.length) console.log(pc.yellow(`  ✓ Removed unpublished MCP servers from .mcp.json: ${pruned.join(', ')}`));
         console.log(pc.gray('\nOpen your project in Godot: the VGSkillFrame tab is next to 2D, 3D, Script and AssetLib.\n'));
       } catch (err: any) {
         spinner.fail(pc.red(err instanceof InitRefusedError ? err.message : 'Failed to initialize: ' + err.message));
@@ -419,6 +423,14 @@ export function createCli(): Command {
         console.log(`  ${s.description}\n`);
       }
       console.log(pc.gray('Add to current project using: vgskillframe mcp add <server-id>\n'));
+    });
+
+  mcpCmd
+    .command('serve')
+    .description('Run the VGSkillFrame MCP server over stdio (started by your AI agent via .mcp.json)')
+    .option('--project <dir>', 'Godot project folder (default: current folder or the nearest parent with project.godot)')
+    .action(async (opts: { project?: string }) => {
+      await serveStdio({ cwd: path.resolve(opts.project ?? process.cwd()), version: cliVersion });
     });
 
   mcpCmd

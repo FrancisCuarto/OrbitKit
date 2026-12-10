@@ -1,6 +1,6 @@
 {
   "name": "@francisiv/vgskillframe",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "VGSkillFrame (Videogame Skill Frame) CLI — Interactive Web GUI Dashboard, TUI, Blackbox Flight Telemetry & Crash Diagnostics, Godot 4 & Blender 3D AI Skills, Model Context Protocol (MCP) Servers & Addon Manager for Claude Code, Cursor, Windsurf and Antigravity",
   "homepage": "https://vgskillframe.vercel.app",
   "bugs": {
@@ -61,11 +61,12 @@
     "postinstall": "node bin/postinstall.js"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
     "adm-zip": "^0.5.16",
     "commander": "^13.1.0",
     "ora": "^8.2.0",
     "picocolors": "^1.1.1",
-    "zod": "^3.24.2"
+    "zod": "^3.25.76"
   },
   "devDependencies": {
     "@types/adm-zip": "^0.5.7",

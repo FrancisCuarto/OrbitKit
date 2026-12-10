@@ -32,11 +32,7 @@
 
 ## Supported MCP Servers
 - `ctx7`: Context7 by Upstash (`npx -y ctx7 mcp`) — live version-locked API documentation.
-- `godot-engine-bridge`: Live Godot 4 editor control, runtime error capture, and hot-reload (`npx -y @devdock/mcp-godot-bridge`).
-- `godot-lsp`: GDScript Language Server bridge on port 6005 (`npx -y @devdock/mcp-godot-lsp`).
-- `godot-docs`: Offline Godot 4 class reference lookup (`npx -y @devdock/mcp-godot-docs`).
-- `godot-scene-inspector`: Safe `.tscn` and `.tres` node hierarchy parser (`npx -y @devdock/mcp-godot-project`).
-- `godot-gut-runner`: Automated GUT unit test runner (`npx -y @devdock/mcp-godot-gut`).
+- `vgskillframe`: built into the CLI (`npx -y @francisiv/vgskillframe@latest mcp serve`). Read-only tools: `godot_project_info`, `godot_scene_tree`, `gdscript_check` (Godot 3 mistakes + real Godot parser), `godot_editor_state`, `godot_last_crash`.
 
 ## Links
 - NPM Package: https://www.npmjs.com/package/@francisiv/vgskillframe

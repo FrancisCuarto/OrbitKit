@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { LayoutDashboard, FlaskConical, ShieldCheck, Check, Copy } from 'lucide-react';
+import { LayoutDashboard, FlaskConical, ShieldCheck, Plug, Check, Copy } from 'lucide-react';
 import { Language } from '../content/translations';
 import { safeCopyToClipboard } from '../utils/clipboard';
 
@@ -16,6 +16,14 @@ const PAGES = [
   { name: 'Scene', es: 'Jerarquía en vivo para tus agentes', en: 'Live hierarchy for your agents' },
   { name: 'Blackbox', es: 'Crashes con archivo:línea y eventos previos', en: 'Crashes with file:line and prior events' },
   { name: 'Doctor', es: 'Diagnóstico del entorno', en: 'Environment checks' }
+];
+
+const MCP_TOOLS = [
+  { name: 'godot_project_info', es: 'Escena principal, autoloads, plugins y acciones de input', en: 'Main scene, autoloads, plugins and input actions' },
+  { name: 'godot_scene_tree', es: 'Un .tscn como árbol de nodos legible', en: 'A .tscn as a readable node tree' },
+  { name: 'gdscript_check', es: 'Errores de Godot 3 en Godot 4 + el parser real de Godot', en: 'Godot 3 habits in Godot 4 + the real Godot parser' },
+  { name: 'godot_editor_state', es: 'La escena abierta ahora mismo en el editor', en: 'The scene open in the editor right now' },
+  { name: 'godot_last_crash', es: 'Último crash del Blackbox con archivo:línea', en: 'Last Blackbox crash with file:line' }
 ];
 
 const PROVIDERS = ['Anthropic', 'Gemini', 'Groq', 'Cerebras', 'Mistral', 'OpenRouter', 'Ollama', 'LM Studio', 'OpenAI'];
@@ -49,7 +57,7 @@ export function ReleaseHighlights({ lang }: { lang: Language }) {
     <section id="whats-new" className="relative z-10 py-20 px-4 max-w-7xl mx-auto border-t border-godot-border/60">
       <div className="max-w-3xl mx-auto mb-12 text-center space-y-3">
         <span className="inline-flex items-center px-2.5 py-1 rounded bg-emerald-500/10 border border-emerald-500/30 text-xs font-mono text-emerald-300">
-          {es ? 'Nuevo en v0.8.0' : 'New in v0.8.0'}
+          {es ? 'Nuevo en v0.8 y v0.9' : 'New in v0.8 and v0.9'}
         </span>
         <h2 className="text-3xl sm:text-5xl font-black text-white tracking-[-0.03em] [text-wrap:balance]">
           {es ? 'Todo VGSkillFrame, dentro de Godot' : 'All of VGSkillFrame, inside Godot'}
@@ -190,6 +198,44 @@ export function ReleaseHighlights({ lang }: { lang: Language }) {
               ? '--create-project crea un proyecto vacío de Godot 4 a propósito. Actualiza con: vgskillframe upgrade'
               : '--create-project explicitly creates an empty Godot 4 project. Upgrade with: vgskillframe upgrade'}
           </p>
+        </div>
+      </div>
+      {/* MCP server (v0.9.0) */}
+      <div className="rounded-xl bg-godot-card border border-godot-border p-6 sm:p-8 mt-6">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div className="lg:col-span-5 space-y-4 min-w-0">
+            <div className="inline-flex items-center space-x-2 text-sky-300 text-xs font-mono">
+              <Plug className="w-4 h-4" />
+              <span>vgskillframe mcp serve · v0.9.0</span>
+            </div>
+            <h3 className="text-xl font-extrabold text-white tracking-tight [text-wrap:balance]">
+              {es ? 'Un servidor MCP propio, dentro de la CLI' : 'Its own MCP server, built into the CLI'}
+            </h3>
+            <p className="text-sm text-slate-300 leading-relaxed [text-wrap:pretty]">
+              {es
+                ? 'Tu agente (Claude Code, Cursor, Windsurf…) lee el proyecto y valida GDScript con el parser real de Godot antes de proponerte código. Solo lectura y siempre dentro de la carpeta del proyecto. init lo configura en .mcp.json.'
+                : 'Your agent (Claude Code, Cursor, Windsurf…) reads the project and validates GDScript with the real Godot parser before proposing code. Read-only and always confined to the project folder. init configures it in .mcp.json.'}
+            </p>
+            <CopyLine cmd="vgskillframe mcp add vgskillframe" />
+            <p className="text-xs text-slate-500">
+              <a
+                href="https://github.com/FrancisCuarto/OrbitKit/blob/main/docs/mcp.md"
+                target="_blank"
+                rel="noreferrer"
+                className="text-godot-300 hover:text-white underline underline-offset-2"
+              >
+                {es ? 'Documentación del servidor MCP' : 'MCP server documentation'}
+              </a>
+            </p>
+          </div>
+          <ul className="lg:col-span-7 space-y-2 text-sm min-w-0">
+            {MCP_TOOLS.map((t) => (
+              <li key={t.name} className="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-3 px-3 py-2 rounded-lg bg-godot-950 border border-godot-border">
+                <code className="font-mono text-xs text-sky-300 shrink-0 sm:w-44">{t.name}</code>
+                <span className="text-slate-300">{es ? t.es : t.en}</span>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
     </section>

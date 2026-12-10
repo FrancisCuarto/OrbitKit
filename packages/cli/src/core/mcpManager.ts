@@ -12,42 +12,12 @@ export interface McpServerDefinition {
 
 export const OFFICIAL_GODOT_MCP_SERVERS: McpServerDefinition[] = [
   {
-    id: 'godot-engine-bridge',
-    name: 'Godot Engine Live Control & Diagnostics Bridge',
-    description: 'Deep Godot 4 editor control: run game, capture live console/error output, hot-reload scripts, and manipulate nodes.',
+    id: 'vgskillframe',
+    name: 'VGSkillFrame Godot MCP',
+    description:
+      'Godot 4 project tools for your agent: project info, .tscn scene trees, GDScript checks (Godot 3 mistakes + real Godot parser), live editor state and Blackbox crashes.',
     command: 'npx',
-    args: ['-y', '@devdock/mcp-godot-bridge']
-  },
-  {
-    id: 'godot-lsp',
-    name: 'Godot GDScript Language Server MCP',
-    description: 'Bridges AI coding assistants to Godot editor LSP (localhost:6005) for live GDScript diagnostics and completions.',
-    command: 'npx',
-    args: ['-y', '@devdock/mcp-godot-lsp'],
-    env: {
-      GODOT_LSP_PORT: '6005'
-    }
-  },
-  {
-    id: 'godot-docs',
-    name: 'Godot 4 API & Reference Docs MCP',
-    description: 'Instant offline lookup of Godot 4 classes, nodes, signals, virtual methods, and properties.',
-    command: 'npx',
-    args: ['-y', '@devdock/mcp-godot-docs']
-  },
-  {
-    id: 'godot-scene-inspector',
-    name: 'Godot Scene & Node Tree Inspector MCP',
-    description: 'Allows AI coding agents to parse .tscn and .tres files and inspect node hierarchies safely.',
-    command: 'npx',
-    args: ['-y', '@devdock/mcp-godot-project']
-  },
-  {
-    id: 'godot-gut-runner',
-    name: 'GUT (Godot Unit Testing) Test Runner MCP',
-    description: 'Runs automated unit tests with GUT framework and streams pass/fail test results to your AI agent.',
-    command: 'npx',
-    args: ['-y', '@devdock/mcp-godot-gut']
+    args: ['-y', '@francisiv/vgskillframe@latest', 'mcp', 'serve']
   },
   {
     id: 'ctx7',
@@ -57,6 +27,12 @@ export const OFFICIAL_GODOT_MCP_SERVERS: McpServerDefinition[] = [
     args: ['-y', 'ctx7', 'mcp']
   }
 ];
+
+/**
+ * Server ids that older versions wrote into .mcp.json, pointing at @devdock/mcp-* packages that were
+ * never published to npm. Agents fail to start them, so we replace them with the real server.
+ */
+export const DEAD_MCP_SERVER_IDS = ['godot-engine-bridge', 'godot-lsp', 'godot-docs', 'godot-scene-inspector', 'godot-gut-runner'];
 
 export interface McpConfigFile {
   mcpServers: Record<string, {
@@ -74,6 +50,12 @@ export async function installMcpServer(
   serverId: string
 ): Promise<{ success: boolean; message: string }> {
   const server = OFFICIAL_GODOT_MCP_SERVERS.find((s) => s.id === serverId);
+  if (!server && DEAD_MCP_SERVER_IDS.includes(serverId)) {
+    return {
+      success: false,
+      message: `'${serverId}' was never published and has been removed. Use 'vgskillframe' instead: it covers scene inspection, GDScript checks and live editor state.`
+    };
+  }
   if (!server) {
     return {
       success: false,
@@ -92,6 +74,7 @@ export async function installMcpServer(
     // New file
   }
 
+  pruneDeadServers(config);
   config.mcpServers[server.id] = {
     command: server.command,
     args: server.args,
@@ -119,4 +102,32 @@ export async function listConfiguredMcpServers(targetDir: string): Promise<strin
   } catch {
     return [];
   }
+}
+
+/** Removes only entries we created that point at unpublished @devdock/mcp-* packages. */
+function pruneDeadServers(config: McpConfigFile): string[] {
+  const removed: string[] = [];
+  for (const id of DEAD_MCP_SERVER_IDS) {
+    const entry = config.mcpServers[id];
+    if (entry && (entry.args ?? []).some((a) => a.startsWith('@devdock/mcp-'))) {
+      delete config.mcpServers[id];
+      removed.push(id);
+    }
+  }
+  return removed;
+}
+
+/** Cleans unpublished servers out of an existing .mcp.json. Returns the removed ids. */
+export async function pruneDeadMcpServers(targetDir: string): Promise<string[]> {
+  const configPath = path.join(targetDir, '.mcp.json');
+  let config: McpConfigFile;
+  try {
+    config = JSON.parse(await fs.readFile(configPath, 'utf8'));
+  } catch {
+    return [];
+  }
+  if (!config.mcpServers) return [];
+  const removed = pruneDeadServers(config);
+  if (removed.length) await fs.writeFile(configPath, JSON.stringify(config, null, 2), 'utf8');
+  return removed;
 }

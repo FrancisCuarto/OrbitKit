@@ -1,96 +1,52 @@
-# Godot 4 Model Context Protocol (MCP) Suite
+# VGSkillFrame MCP Server
 
-The Model Context Protocol (MCP) provides an open standard for AI coding agents to connect directly with external development tools and editor runtime internals.
+VGSkillFrame includes a [Model Context Protocol](https://modelcontextprotocol.io) server **inside the CLI**. Any MCP client (Claude Code, Cursor, Windsurf, Antigravity, VS Code…) can use it to understand and check a Godot 4 project.
 
-When you run `vgskillframe mcp add <server-id>`, VGSkillFrame configures `.mcp.json` in your Godot project root so compatible AI assistants (such as Google Antigravity, Claude Code, Cursor, Windsurf) connect seamlessly.
+## Setup
+`vgskillframe init` adds it to the project's `.mcp.json`. To add it by hand:
 
----
-
-## Supported MCP Servers
-
-### 1. `ctx7` (Context7 by Upstash)
-- **ID**: `ctx7`
-- **Command**: `npx -y ctx7 mcp`
-- **What it does**: Provides version-locked, real-time documentation retrieval for external libraries and engines directly into the agent context, eliminating hallucinations.
 ```bash
-vgskillframe mcp add ctx7
+vgskillframe mcp add vgskillframe
 ```
 
-### 2. `godot-engine-bridge`
-- **ID**: `godot-engine-bridge`
-- **Command**: `npx -y @devdock/mcp-godot-bridge`
-- **What it does**: Live Godot 4 editor control bridge. Allows AI agents to run the game, capture live console/debugger errors in real time, hot-reload scripts, and inspect active scene trees.
-```bash
-vgskillframe mcp add godot-engine-bridge
-```
-
-### 3. `godot-lsp`
-- **ID**: `godot-lsp`
-- **Command**: `npx -y @devdock/mcp-godot-lsp`
-- **Environment**: `{ "GODOT_LSP_PORT": "6005" }`
-- **What it does**: Connects AI agents directly to Godot's built-in GDScript Language Server. Provides real-time compiler diagnostics, typed autocompletions, and method signature assistance while writing code.
-```bash
-vgskillframe mcp add godot-lsp
-```
-
-### 4. `godot-docs`
-- **ID**: `godot-docs`
-- **Command**: `npx -y @devdock/mcp-godot-docs`
-- **What it does**: Zero-latency offline documentation lookup covering all Godot 4 classes, methods, signals, properties, and inheritance trees.
-```bash
-vgskillframe mcp add godot-docs
-```
-
-### 5. `godot-scene-inspector`
-- **ID**: `godot-scene-inspector`
-- **Command**: `npx -y @devdock/mcp-godot-project`
-- **What it does**: Safely parses `.tscn` and `.tres` files so AI assistants can navigate node hierarchies without corrupting internal resource UIDs.
-```bash
-vgskillframe mcp add godot-scene-inspector
-```
-
-### 6. `godot-gut-runner`
-- **ID**: `godot-gut-runner`
-- **Command**: `npx -y @devdock/mcp-godot-gut`
-- **What it does**: Automates unit testing using the popular GUT (Godot Unit Testing) framework. AI agents can execute test suites and stream pass/fail feedback directly into the prompt conversation.
-```bash
-vgskillframe mcp add godot-gut-runner
-```
-
----
-
-## Generated `.mcp.json` Example
+which writes:
 
 ```json
 {
   "mcpServers": {
-    "godot-engine-bridge": {
+    "vgskillframe": {
       "command": "npx",
-      "args": ["-y", "@devdock/mcp-godot-bridge"]
-    },
-    "godot-lsp": {
-      "command": "npx",
-      "args": ["-y", "@devdock/mcp-godot-lsp"],
-      "env": {
-        "GODOT_LSP_PORT": "6005"
-      }
-    },
-    "godot-docs": {
-      "command": "npx",
-      "args": ["-y", "@devdock/mcp-godot-docs"]
-    },
-    "godot-scene-inspector": {
-      "command": "npx",
-      "args": ["-y", "@devdock/mcp-godot-project"]
-    },
-    "godot-gut-runner": {
-      "command": "npx",
-      "args": ["-y", "@devdock/mcp-godot-gut"]
-    },
-    "ctx7": {
-      "command": "npx",
-      "args": ["-y", "ctx7", "mcp"]
+      "args": ["-y", "@francisiv/vgskillframe@latest", "mcp", "serve"]
     }
   }
 }
 ```
+
+The server looks for `project.godot` in the folder the client starts it in, then in parent folders. Use `vgskillframe mcp serve --project path/to/game` to point at another folder.
+
+## Tools
+All tools are **read-only**, and every path argument is confined to the project folder (`res://` paths and relative paths are accepted; `..` escapes are refused).
+
+| Tool | Input | Returns |
+|---|---|---|
+| `godot_project_info` | none | Project name, main scene (or a warning if none is set), feature version, autoloads, enabled editor plugins, input actions. |
+| `godot_scene_tree` | `scene`: e.g. `res://main.tscn` | Node hierarchy as a tree: node types, attached scripts, instanced sub-scenes, groups. |
+| `gdscript_check` | `path` (project script) **or** `code` (snippet) | Diagnostics with line numbers from two sources, listed below. |
+| `godot_editor_state` | none | The scene open in the Godot editor and its nodes, as exported by the VGSkillFrame editor tab, with how old the snapshot is. |
+| `godot_last_crash` | none | Last recorded game run (`vgskillframe record`): status, errors with `file:line`, last input events. |
+
+### `gdscript_check` in detail
+1. **Godot 3 rules**: `yield`, `export`/`onready`/`tool` keywords, `setget`, `File`/`Directory`, `KinematicBody`, `Spatial`, `Pool*Array`, `.instance()`, `rand_range`, `deg2rad`, `change_scene`, string-based `connect`, `move_and_slide(args)` (errors); `TileMap` and `emit_signal("…")` (warnings). Comments and string contents are ignored.
+2. **Real Godot parser**: runs `godot --headless --check-only`. For project files it runs inside your project, so `class_name` and autoload references resolve. Set `GODOT_BIN` if `godot` is not on your `PATH`. If Godot is not found, the result says the parser was **skipped**; it is never reported as passing.
+
+## Optional: Context7
+`vgskillframe mcp add ctx7` adds [Context7](https://context7.com) (`npx -y ctx7 mcp`) for version-specific documentation lookups.
+
+## Migrating from versions before 0.9.0
+Older versions wrote `godot-lsp`, `godot-engine-bridge`, `godot-docs`, `godot-scene-inspector` and `godot-gut-runner` into `.mcp.json`, pointing at `@devdock/mcp-*` packages that were **never published**, so agents failed to start them. `vgskillframe init` and `vgskillframe mcp add` now remove those entries (only the ones with `@devdock/mcp-*` arguments; your own servers are never touched) and add `vgskillframe` instead.
+
+## Development
+- Source: `packages/cli/src/mcp/` (`server.ts`, `godotProject.ts`, `gdscriptCheck.ts`).
+- Tests: `packages/cli/src/__tests__/mcpServer.test.ts` uses the official SDK client over an in-memory transport; the Godot parser test runs only when Godot is installed.
+- Debug with the MCP Inspector: `npx @modelcontextprotocol/inspector vgskillframe mcp serve`.
+- The server writes nothing to stdout except protocol messages; logs go to stderr.

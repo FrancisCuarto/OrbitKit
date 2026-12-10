@@ -1,6 +1,6 @@
 {
   "name": "vgskillframe-monorepo",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "private": true,
   "description": "VGSkillFrame (Videogame Skill Frame) — Interactive Web GUI, CLI, AI Skills, Model Context Protocol (MCP) Servers & Package Manager for Godot 4 and Blender 3D Developers",
   "homepage": "https://vgskillframe.vercel.app",

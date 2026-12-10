@@ -24,13 +24,13 @@ export const ECOSYSTEM_TOOLS: EcosystemTool[] = [
     categoryEs: 'Motor Principal 2D / 3D',
     categoryEn: 'Core 2D / 3D Game Engine',
     brandColor: '#478cbf',
-    connectedMcp: 'godot-engine-bridge',
+    connectedMcp: 'vgskillframe',
     connectedSkill: 'godot4-syntax-guardian',
-    cliCommand: 'vgskillframe mcp add godot-engine-bridge',
+    cliCommand: 'vgskillframe init',
     descEs:
-      'Control directo del editor Godot 4, ejecución en vivo, lectura de consola de errores y validación estricta de sintaxis GDScript 4.3+.',
+      'Pestaña propia en el editor, escena abierta y crashes del Blackbox visibles para tu agente, y revisión de GDScript 4 con el parser real de Godot.',
     descEn:
-      'Direct Godot 4 editor control, live game execution, runtime error console streaming, and strict GDScript 4.3+ syntax enforcement.',
+      'A dedicated editor tab, the open scene and Blackbox crashes exposed to your agent, and GDScript 4 checks with the real Godot parser.',
     renderLogo: () => (
       <svg viewBox="0 0 48 48" className="w-10 h-10" fill="none">
         <rect width="48" height="48" rx="8" fill="#478cbf" fillOpacity="0.2" />
@@ -47,7 +47,7 @@ export const ECOSYSTEM_TOOLS: EcosystemTool[] = [
     categoryEs: 'Modelado 3D, Rigging & glTF 2.0',
     categoryEn: '3D Modeling, Rigging & glTF 2.0',
     brandColor: '#f5792a',
-    connectedMcp: 'godot-scene-inspector',
+    connectedMcp: 'vgskillframe',
     connectedSkill: 'godot-blender-pipeline',
     cliCommand: 'vgskillframe skill install godot-blender-pipeline',
     descEs:
@@ -99,7 +99,7 @@ export const ECOSYSTEM_TOOLS: EcosystemTool[] = [
     categoryEs: 'Agentes de IA Autónomos',
     categoryEn: 'Autonomous Coding Agents',
     brandColor: '#d97757',
-    connectedMcp: 'godot-lsp',
+    connectedMcp: 'vgskillframe',
     connectedSkill: 'gdscript-fsm-master',
     cliCommand: 'vgskillframe init',
     descEs:
@@ -123,13 +123,13 @@ export const ECOSYSTEM_TOOLS: EcosystemTool[] = [
     categoryEs: 'IDE & GDScript Language Server',
     categoryEn: 'IDE & GDScript Language Server',
     brandColor: '#38bdf8',
-    connectedMcp: 'godot-lsp',
+    connectedMcp: 'vgskillframe',
     connectedSkill: 'godot4-syntax-guardian',
-    cliCommand: 'vgskillframe mcp add godot-lsp',
+    cliCommand: 'vgskillframe mcp add vgskillframe',
     descEs:
-      'Conecta tu editor con el servidor de lenguaje nativo de Godot en el puerto 6005 para autocompletado tipado y diagnóstico instantáneo.',
+      'Tu agente en Cursor o VS Code revisa GDScript con el parser real de Godot vía MCP. El Language Server nativo de Godot (puerto 6005) sigue disponible para autocompletado.',
     descEn:
-      'Bridges your IDE to Godot’s native Language Server on port 6005 for typed autocompletion and instant compiler diagnostics.',
+      'Your agent in Cursor or VS Code checks GDScript with the real Godot parser over MCP. Godot’s native Language Server (port 6005) remains available for autocompletion.',
     renderLogo: () => (
       <svg viewBox="0 0 48 48" className="w-10 h-10" fill="none">
         <rect width="48" height="48" rx="8" fill="#38bdf8" fillOpacity="0.2" />
@@ -149,7 +149,7 @@ export const ECOSYSTEM_TOOLS: EcosystemTool[] = [
     categoryEs: 'Shaders 2D / 3D & Post-Proceso',
     categoryEn: '2D / 3D Shaders & Post-Process',
     brandColor: '#a855f7',
-    connectedMcp: 'godot-docs',
+    connectedMcp: 'ctx7',
     connectedSkill: 'godot-shader-vfx',
     cliCommand: 'vgskillframe skill install godot-shader-vfx',
     descEs:
@@ -176,13 +176,13 @@ export const ECOSYSTEM_TOOLS: EcosystemTool[] = [
     categoryEs: 'Testing Automatizado en Godot',
     categoryEn: 'Automated Godot Unit Testing',
     brandColor: '#f43f5e',
-    connectedMcp: 'godot-gut-runner',
+    connectedMcp: 'vgskillframe',
     connectedSkill: 'godot-save-system',
-    cliCommand: 'vgskillframe mcp add godot-gut-runner',
+    cliCommand: 'vgskillframe mcp add vgskillframe',
     descEs:
-      'Ejecuta suites de pruebas unitarias GUT en modo headless y transmite los resultados pass/fail en vivo al agente de IA.',
+      'Tu agente escribe pruebas GUT y valida cada script con gdscript_check antes de ejecutarlas. Un runner de GUT vía MCP está en el roadmap.',
     descEn:
-      'Executes GUT unit test suites in headless mode and streams live pass/fail assertions directly to your AI coding agent.',
+      'Your agent writes GUT tests and validates every script with gdscript_check before running them. A GUT runner over MCP is on the roadmap.',
     renderLogo: () => (
       <svg viewBox="0 0 48 48" className="w-10 h-10" fill="none">
         <rect width="48" height="48" rx="8" fill="#f43f5e" fillOpacity="0.2" />
@@ -201,7 +201,7 @@ export const ECOSYSTEM_TOOLS: EcosystemTool[] = [
     categoryEs: 'Redes Autoridad Servidor & RPC',
     categoryEn: 'Authoritative Netcode & RPC',
     brandColor: '#eab308',
-    connectedMcp: 'godot-docs',
+    connectedMcp: 'ctx7',
     connectedSkill: 'godot-multiplayer-enet',
     cliCommand: 'vgskillframe skill install godot-multiplayer-enet',
     descEs:

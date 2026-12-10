@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/FrancisCuarto/OrbitKit/main/docs/assets/vgskillframe-logo.png" alt="VGSkillFrame Logo" width="140" style="border-radius: 20px; margin-bottom: 12px;" />
+<img src="https://github.com/FrancisCuarto/OrbitKit/raw/main/docs/assets/vgskillframe-logo.png" alt="VGSkillFrame Logo" width="140" style="border-radius: 20px; margin-bottom: 12px;" />
 
 # 🚀 VGSkillFrame — Videogame Skill Frame
 ### Godot 4 & Blender 3D AI Skills, MCP Servers & Package Manager CLI
@@ -12,7 +12,7 @@
 [![Godot 4.x](https://img.shields.io/badge/Godot_Engine-4.x-478cbf?style=flat-square&logo=godotengine&logoColor=white)](https://godotengine.org)
 [![Blender 4.x](https://img.shields.io/badge/Blender_3D-4.x-e87d0d?style=flat-square&logo=blender&logoColor=white)](https://www.blender.org)
 [![MCP Ready](https://img.shields.io/badge/MCP-Model_Context_Protocol-8b5cf6?style=flat-square)](https://modelcontextprotocol.io)
-[![license](https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square)](LICENSE)
+[![license](https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square)](https://github.com/FrancisCuarto/OrbitKit/blob/main/LICENSE)
 
 **VGSkillFrame (`@francisiv/vgskillframe` / `vgskillframe` / `orbitkit` / `devdock`)** keeps all your local **Godot 4** and **Blender 3D** game projects continuously synchronized with anti-hallucination **GDScript 4 AI Skills**, **Model Context Protocol (MCP) servers** (`Context7`, `Godot LSP`, `Scene Inspector`, `GUT Runner`), and verified **Godot Editor Addons** — compatible out of the box with **Claude Code**, **Cursor**, **Windsurf**, **Antigravity**, and **GitHub Copilot**.
 
@@ -29,9 +29,9 @@
 https://github.com/FrancisCuarto/OrbitKit/raw/main/docs/assets/orbitkit-preview.mp4
 
 <p align="center">
-  <video src="https://github.com/FrancisCuarto/OrbitKit/raw/main/docs/assets/orbitkit-preview.mp4" controls="controls" muted="muted" playsinline="playsinline" poster="docs/assets/orbitkit-preview-poster.png" width="100%" style="border-radius: 12px; border: 1px solid #30363d; box-shadow: 0 10px 30px rgba(0,0,0,0.5);">
+  <video src="https://github.com/FrancisCuarto/OrbitKit/raw/main/docs/assets/orbitkit-preview.mp4" controls="controls" muted="muted" playsinline="playsinline" poster="https://github.com/FrancisCuarto/OrbitKit/raw/main/docs/assets/orbitkit-preview-poster.png" width="100%" style="border-radius: 12px; border: 1px solid #30363d; box-shadow: 0 10px 30px rgba(0,0,0,0.5);">
     <a href="https://github.com/FrancisCuarto/OrbitKit/raw/main/docs/assets/orbitkit-preview.mp4">
-      <img src="docs/assets/orbitkit-preview-poster.png" alt="VGSkillFrame Overview Video" width="100%" style="border-radius: 12px;" />
+      <img src="https://github.com/FrancisCuarto/OrbitKit/raw/main/docs/assets/orbitkit-preview-poster.png" alt="VGSkillFrame Overview Video" width="100%" style="border-radius: 12px;" />
     </a>
   </video>
 </p>
@@ -95,7 +95,7 @@ vgskillframe update --all
 | `vgskillframe ui` *(alias `gui`)* | Launches the interactive VGSkillFrame GUI web dashboard in your browser. |
 | `vgskillframe doctor` | Diagnoses Godot 4 binary, LSP port 6005, and project context. |
 | `vgskillframe scan [dir]` | Recursively scans for Godot projects and inspects installed addons and skills. |
-| `vgskillframe init` | Initializes VGSkillFrame in current game project and installs default skills/MCPs. |
+| `vgskillframe init [--create-project]` | Initializes VGSkillFrame inside a Godot project (requires `project.godot`; `--create-project` creates one). Never runs in your home folder. |
 | `vgskillframe check [--json] [--force]` | Checks remote catalog for new/outdated AI skills and CLI updates (works offline via cache). |
 | `vgskillframe watch` | Foreground watcher that periodically checks and applies safe skill updates. |
 | `vgskillframe autoupdate enable\|disable` | Configures OS-native scheduled checks (`systemd`, `launchd`, `schtasks`). |
@@ -104,7 +104,8 @@ vgskillframe update --all
 | `vgskillframe uninstall [--project]` | Uninstalls the global VGSkillFrame CLI or cleans injected skills/MCPs from a project. |
 | `vgskillframe skill list` | Lists all 9 verified Godot 4 & Blender 3D AI Skills. |
 | `vgskillframe skill install <id>` | Installs an AI skill into `.agents/skills/` and `.claude/skills/`. |
-| `vgskillframe mcp list` | Lists all 6 supported Model Context Protocol servers. |
+| `vgskillframe mcp list` | Lists the supported MCP servers (`vgskillframe`, `ctx7`). |
+| `vgskillframe mcp serve` | Runs the VGSkillFrame MCP server over stdio (your agent starts it from `.mcp.json`). |
 | `vgskillframe mcp add <server-id>` | Configures an MCP server directly into `.mcp.json`. |
 
 ---
@@ -125,28 +126,36 @@ Pre-configured instruction rulesets (`SKILL.md`) that guide **Antigravity**, **C
 | **`ctx7-docs-fetcher`** | `v1.0.0` | Live documentation retrieval protocol via Upstash Context7. |
 | **`blender-3d-pipeline`** | `v1.2.0` | Automated Blender 4.x to Godot 4 `.glb`/`.gltf` export pipeline, `-col`/`-navmesh` suffixes, and `bpy` scripts. |
 
-👉 [Read the detailed AI Skills Documentation](docs/skills.md)
+👉 [Read the detailed AI Skills Documentation](https://github.com/FrancisCuarto/OrbitKit/blob/main/docs/skills.md)
 
 ---
 
-## 🔌 Godot 4 Model Context Protocol (MCP) Suite
+## 🔌 Godot 4 MCP Server
 
-Bridge your AI assistants directly into the Godot editor:
+VGSkillFrame ships its **own MCP server inside the CLI**, so there is nothing else to install. `vgskillframe init` configures it in `.mcp.json`:
 
-- **`ctx7` (Context7 by Upstash)**: Live documentation MCP for version-locked API docs.
-- **`godot-engine-bridge`**: Live editor control: run game, capture console/error logs, hot-reload scripts.
-- **`godot-lsp`**: Bridges AI assistants to Godot GDScript LSP (`localhost:6005`) for real-time diagnostics.
-- **`godot-docs`**: Zero-latency offline documentation lookup for Godot 4 class references.
-- **`godot-scene-inspector`**: Parses `.tscn` and `.tres` node hierarchies safely without breaking UIDs.
-- **`godot-gut-runner`**: Runs GUT (Godot Unit Testing) test suites and streams results to your AI agent.
-
-```bash
-# Example: Add Context7 and Godot LSP to your project
-vgskillframe mcp add ctx7
-vgskillframe mcp add godot-lsp
+```json
+{ "mcpServers": { "vgskillframe": { "command": "npx", "args": ["-y", "@francisiv/vgskillframe@latest", "mcp", "serve"] } } }
 ```
 
-👉 [Read the detailed MCP Documentation](docs/mcp.md)
+| Tool | What your agent gets |
+|---|---|
+| `godot_project_info` | Name, main scene, Godot version, autoloads, enabled plugins, input actions. |
+| `godot_scene_tree` | A `.tscn` as a readable node tree (types, scripts, instanced scenes, groups). |
+| `gdscript_check` | Godot 3 habits that break in Godot 4 (`yield`, `export`, `KinematicBody`, string `connect`…) **plus the real Godot parser** when Godot is installed. |
+| `godot_editor_state` | The scene currently open in the editor (exported by the VGSkillFrame tab). |
+| `godot_last_crash` | Last game run from the Blackbox: errors with `file:line` and the inputs before them. |
+
+All tools are read-only and cannot leave the project folder. Optionally add **`ctx7`** (Context7 by Upstash) for version-specific docs:
+
+```bash
+vgskillframe mcp add vgskillframe
+vgskillframe mcp add ctx7
+```
+
+> Versions before 0.9.0 configured `godot-lsp`, `godot-engine-bridge`, `godot-docs`, `godot-scene-inspector` and `godot-gut-runner`. Those packages were never published; `vgskillframe init` and `mcp add` now remove them from `.mcp.json` automatically.
+
+👉 [Read the detailed MCP Documentation](https://github.com/FrancisCuarto/OrbitKit/blob/main/docs/mcp.md)
 
 ---
 
@@ -163,10 +172,35 @@ VGSkillFrame continuously detects newly published AI skills and updates to insta
 
 ## 🎮 Godot Engine Editor Plugin
 
-Manage packages, updates, and diagnostics directly from Godot:
-1. The plugin is auto-installed by `vgskillframe init` or can be installed via `vgskillframe plugin install`.
-2. Located in `res://addons/vgskillframe/` and registered in `project.godot`.
-3. A dedicated **VGSkillFrame** dock appears in your Godot Editor right panel with real-time scene hierarchy and skills status.
+VGSkillFrame lives in its own **main-screen tab** of the Godot editor, next to **2D, 3D, Script and AssetLib**.
+
+| Page | What it shows |
+|---|---|
+| **Overview** | Godot version, installed skills, MCP servers, scene size, last game run (OK / crashed) and doctor status. Click any card to jump to it. |
+| **AI Skills** | Searchable cards for every skill in `.agents/skills/`, with install / reinstall. |
+| **MCP Servers** | Servers in `.mcp.json`, enable / disable in one click. |
+| **Scene** | Live hierarchy of the edited scene (exported to `.devdock/editor_state.json` for AI agents). |
+| **Blackbox** | Flight recorder: last run, crashes with `file:line`, and the inputs that led to them. |
+| **Doctor** | Environment checks for your agents. |
+
+1. Installed and enabled automatically by `vgskillframe init` (into `res://addons/vgskillframe/`).
+2. Works on Godot 4.3+ (tested on 4.8).
+
+---
+
+## 📊 Skill Evaluations — do the skills actually help?
+
+`packages/evals` runs each Godot 4 task twice — **without** and **with** a skill — and grades both answers automatically (forbidden/required patterns plus a real `godot --check-only` parse). The report shows the pass-rate delta per skill and the token cost.
+
+```bash
+# Free tier example (Gemini, Groq, Cerebras, Mistral, OpenRouter) or fully local with Ollama
+export GROQ_API_KEY=...
+pnpm --filter @devdock/evals eval -- --provider groq --model <model-id> --rpm 10 --runs 5
+```
+
+Works with **Anthropic or any OpenAI-compatible provider**, including free tiers and local models. Keys are read from environment variables only.
+
+👉 [Read the evaluation guide](https://github.com/FrancisCuarto/OrbitKit/blob/main/docs/evals.md)
 
 ---
 
@@ -177,7 +211,7 @@ Manage packages, updates, and diagnostics directly from Godot:
 - **Cryptographic Checksums**: Verifies packages with SHA-256 / SHA-512 hashes before writing to disk.
 - **Restricted Directories**: Installs strictly to `res://addons/` and `.agents/skills/`.
 
-👉 [Read the Security Policy](docs/security.md)
+👉 [Read the Security Policy](https://github.com/FrancisCuarto/OrbitKit/blob/main/docs/security.md)
 
 ---
 
@@ -200,13 +234,14 @@ feature/<name>  ───►  develop  ───►  stage  ───►  main (
 VGSkillFrame/
 ├── packages/
 │   ├── cli/               # @francisiv/vgskillframe (CLI binary: vgskillframe)
+│   ├── evals/             # Skill evaluation harness (baseline vs with-skill)
 │   ├── manifest-schema/   # Zod manifest schema & security verifications
 │   └── shared-types/      # Shared TypeScript types & API contracts
 ├── apps/
 │   ├── web/               # Official Documentation & Web portal (Vite + React)
 │   └── api/               # Central REST API (Express + Argon2id)
 ├── godot-plugin/
-│   └── addons/vgskillframe/ # Native Godot 4 Editor Addon
+│   └── addons/vgskillframe/ # Godot 4 editor addon (main-screen tab), bundled into the CLI
 └── docs/                  # In-depth architectural & API guides
 ```
 
@@ -218,9 +253,22 @@ VGSkillFrame/
 
 - **Web oficial y documentación interactiva:** [https://vgskillframe.vercel.app](https://vgskillframe.vercel.app)
 - **Instalación global:** `npm install -g @francisiv/vgskillframe`
+- **Pestaña en Godot:** tras `vgskillframe init` (dentro de la carpeta de tu proyecto), aparece la pestaña **VGSkillFrame** junto a 2D, 3D, Script y AssetLib.
+- **Evaluaciones:** `packages/evals` mide si cada skill mejora de verdad al modelo, con cualquier proveedor (incluidos gratuitos y locales).
+
+---
+
+## 🤝 Contributing
+
+Contributions are welcome — new AI Skills, MCP servers, addons, docs and bug fixes!
+
+- 📝 Read the [Contributing Guide](https://github.com/FrancisCuarto/OrbitKit/blob/main/.github/CONTRIBUTING.md)
+- 🐛 [Report a bug](https://github.com/FrancisCuarto/OrbitKit/issues/new?template=bug_report.yml)
+- ✨ [Request a feature](https://github.com/FrancisCuarto/OrbitKit/issues/new?template=feature_request.yml)
+- 💬 [Join the discussions](https://github.com/FrancisCuarto/OrbitKit/discussions)
 
 ---
 
 ## 📄 License
 
-Distributed under the [MIT License](LICENSE).
+Distributed under the [MIT License](https://github.com/FrancisCuarto/OrbitKit/blob/main/LICENSE).

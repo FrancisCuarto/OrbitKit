@@ -25,7 +25,7 @@ export function TerminalWidget({ lang }: Props) {
       labelKey: 'tabInstall',
       command: 'npm install -g @francisiv/vgskillframe',
       output: [
-        '+ @francisiv/vgskillframe@0.8.0',
+        '+ @francisiv/vgskillframe@0.9.0',
         'added 6 packages in 1.1s',
         '✓ vgskillframe, vgskill, and orbitkit commands registered globally in PATH',
         '✓ Godot Editor Plugin auto-configured (addons/vgskillframe)',
@@ -64,8 +64,8 @@ export function TerminalWidget({ lang }: Props) {
       command: 'vgskillframe upgrade',
       output: [
         '🔍 Checking VGSkillFrame CLI version against NPM & GitHub...',
-        '  Installed version: v0.8.0  →  Latest version: v0.8.0',
-        '✓ VGSkillFrame actualizado correctamente: v0.8.0 → v0.8.0'
+        '  Installed version: v0.8.0  →  Latest version: v0.9.0',
+        '✓ VGSkillFrame actualizado correctamente: v0.8.0 → v0.9.0'
       ]
     },
     {
@@ -103,11 +103,11 @@ export function TerminalWidget({ lang }: Props) {
     {
       id: 'mcp',
       labelKey: 'tabMcp',
-      command: 'vgskillframe mcp add godot-docs-ctx7',
+      command: 'vgskillframe mcp add vgskillframe',
       output: [
-        '⚙️  Configuring Godot 4 Context7 (ctx7) & GDScript LSP bridge...',
+        '⚙️  Configuring the VGSkillFrame Godot MCP server...',
         '✓ Written to .mcp.json',
-        '✓ Antigravity, Claude Code & Cursor can now inspect Godot in real time'
+        '✓ Your agent can now read scenes, check GDScript and see crashes'
       ]
     }
   ];
@@ -130,7 +130,7 @@ export function TerminalWidget({ lang }: Props) {
           <div className="w-3 h-3 rounded-full bg-emerald-500/80"></div>
           <span className="ml-2 text-xs text-slate-400 font-sans font-medium flex items-center">
             <Terminal className="w-3.5 h-3.5 mr-1.5 text-godot-400" />
-            terminal — vgskillframe v0.8.0
+            terminal — vgskillframe v0.9.0
           </span>
         </div>
 

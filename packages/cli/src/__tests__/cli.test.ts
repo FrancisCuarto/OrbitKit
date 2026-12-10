@@ -80,16 +80,16 @@ describe('DevDock CLI Core Engine', () => {
   });
 
   it('configures Godot MCP servers in .mcp.json', async () => {
-    const res = await installMcpServer(tempDir, 'godot-lsp');
+    const res = await installMcpServer(tempDir, 'vgskillframe');
     expect(res.success).toBe(true);
 
     const configured = await listConfiguredMcpServers(tempDir);
-    expect(configured).toContain('godot-lsp');
+    expect(configured).toContain('vgskillframe');
 
     const mcpRaw = await fs.readFile(path.join(tempDir, '.mcp.json'), 'utf8');
     const mcpJson = JSON.parse(mcpRaw);
-    expect(mcpJson.mcpServers['godot-lsp'].command).toBe('npx');
-    expect(mcpJson.mcpServers['godot-lsp'].env.GODOT_LSP_PORT).toBe('6005');
+    expect(mcpJson.mcpServers['vgskillframe'].command).toBe('npx');
+    expect(mcpJson.mcpServers['vgskillframe'].args).toEqual(['-y', '@francisiv/vgskillframe@latest', 'mcp', 'serve']);
   });
 
   it('runs system diagnostics without throwing', async () => {
@@ -163,7 +163,7 @@ describe('DevDock CLI Core Engine', () => {
       const resAddMcp = await fetch(`${gui.url}/api/mcps/add`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ projectDir: tempDir, serverId: 'godot-lsp' })
+        body: JSON.stringify({ projectDir: tempDir, serverId: 'vgskillframe' })
       });
       const dataAddMcp = (await resAddMcp.json()) as any;
       expect(dataAddMcp.success).toBe(true);
@@ -206,7 +206,7 @@ describe('DevDock CLI Core Engine', () => {
     expect(compareSemver('v1.0.0', '0.9.9')).toBe(1);
 
     const ver = await getCurrentCliVersion();
-    expect(ver).toBe('0.8.0');
+    expect(ver).toBe('0.9.0');
   });
 
   it('automatically installs and enables the VGskillframe Godot Editor plugin on project selection', async () => {

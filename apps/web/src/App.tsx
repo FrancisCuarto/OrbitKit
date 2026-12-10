@@ -92,7 +92,7 @@ export function App() {
                 VGSkillFrame
               </span>
               <span className="text-xs font-mono font-semibold px-2 py-0.5 rounded bg-godot-card text-godot-300 border border-godot-border tabular-nums">
-                v0.8.0
+                v0.9.0
               </span>
             </div>
           </a>
@@ -177,7 +177,7 @@ export function App() {
           <div className="inline-flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 px-3.5 py-1.5 rounded-lg bg-godot-card border border-godot-border text-xs font-mono text-slate-300">
             <span className="flex items-center text-emerald-400 font-semibold">
               <span className="w-2 h-2 rounded-full bg-emerald-400 mr-2" />
-              VGSkillFrame v0.8.0
+              VGSkillFrame v0.9.0
             </span>
             <span className="text-slate-600 select-none">•</span>
             <span className="text-slate-200">Godot 4.3+</span>
@@ -232,7 +232,7 @@ export function App() {
         <EcosystemCarousel lang={lang} />
       </div>
 
-      {/* 3b. What's new in v0.8.0 */}
+      {/* 3b. What's new in v0.9.0 */}
       <ReleaseHighlights lang={lang} />
 
       {/* 4. The Architectural Comparison Workbench (Clean Divider Layout, Zero Nested Cards) */}
@@ -611,7 +611,7 @@ export function App() {
             <div className="space-y-2">
               <div className="inline-flex items-center space-x-2 text-emerald-400 text-xs font-mono font-semibold">
                 <RefreshCw className="w-3.5 h-3.5" />
-                <span>{lang === 'es' ? 'Auto-Actualizador (v0.8.0)' : 'Self-Updater (v0.8.0)'}</span>
+                <span>{lang === 'es' ? 'Auto-Actualizador (v0.9.0)' : 'Self-Updater (v0.9.0)'}</span>
               </div>
               <h3 className="text-lg font-extrabold text-white">
                 {lang === 'es' ? '¿Ya tenías instalado VGSkillFrame? Actualizar CLI' : 'Already installed? Upgrade CLI'}

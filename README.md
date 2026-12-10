@@ -104,7 +104,8 @@ vgskillframe update --all
 | `vgskillframe uninstall [--project]` | Uninstalls the global VGSkillFrame CLI or cleans injected skills/MCPs from a project. |
 | `vgskillframe skill list` | Lists all 9 verified Godot 4 & Blender 3D AI Skills. |
 | `vgskillframe skill install <id>` | Installs an AI skill into `.agents/skills/` and `.claude/skills/`. |
-| `vgskillframe mcp list` | Lists all 6 supported Model Context Protocol servers. |
+| `vgskillframe mcp list` | Lists the supported MCP servers (`vgskillframe`, `ctx7`). |
+| `vgskillframe mcp serve` | Runs the VGSkillFrame MCP server over stdio (your agent starts it from `.mcp.json`). |
 | `vgskillframe mcp add <server-id>` | Configures an MCP server directly into `.mcp.json`. |
 
 ---
@@ -129,22 +130,30 @@ Pre-configured instruction rulesets (`SKILL.md`) that guide **Antigravity**, **C
 
 ---
 
-## 🔌 Godot 4 Model Context Protocol (MCP) Suite
+## 🔌 Godot 4 MCP Server
 
-Bridge your AI assistants directly into the Godot editor:
+VGSkillFrame ships its **own MCP server inside the CLI**, so there is nothing else to install. `vgskillframe init` configures it in `.mcp.json`:
 
-- **`ctx7` (Context7 by Upstash)**: Live documentation MCP for version-locked API docs.
-- **`godot-engine-bridge`**: Live editor control: run game, capture console/error logs, hot-reload scripts.
-- **`godot-lsp`**: Bridges AI assistants to Godot GDScript LSP (`localhost:6005`) for real-time diagnostics.
-- **`godot-docs`**: Zero-latency offline documentation lookup for Godot 4 class references.
-- **`godot-scene-inspector`**: Parses `.tscn` and `.tres` node hierarchies safely without breaking UIDs.
-- **`godot-gut-runner`**: Runs GUT (Godot Unit Testing) test suites and streams results to your AI agent.
+```json
+{ "mcpServers": { "vgskillframe": { "command": "npx", "args": ["-y", "@francisiv/vgskillframe@latest", "mcp", "serve"] } } }
+```
+
+| Tool | What your agent gets |
+|---|---|
+| `godot_project_info` | Name, main scene, Godot version, autoloads, enabled plugins, input actions. |
+| `godot_scene_tree` | A `.tscn` as a readable node tree (types, scripts, instanced scenes, groups). |
+| `gdscript_check` | Godot 3 habits that break in Godot 4 (`yield`, `export`, `KinematicBody`, string `connect`…) **plus the real Godot parser** when Godot is installed. |
+| `godot_editor_state` | The scene currently open in the editor (exported by the VGSkillFrame tab). |
+| `godot_last_crash` | Last game run from the Blackbox: errors with `file:line` and the inputs before them. |
+
+All tools are read-only and cannot leave the project folder. Optionally add **`ctx7`** (Context7 by Upstash) for version-specific docs:
 
 ```bash
-# Example: Add Context7 and Godot LSP to your project
+vgskillframe mcp add vgskillframe
 vgskillframe mcp add ctx7
-vgskillframe mcp add godot-lsp
 ```
+
+> Versions before 0.9.0 configured `godot-lsp`, `godot-engine-bridge`, `godot-docs`, `godot-scene-inspector` and `godot-gut-runner`. Those packages were never published; `vgskillframe init` and `mcp add` now remove them from `.mcp.json` automatically.
 
 👉 [Read the detailed MCP Documentation](docs/mcp.md)
 

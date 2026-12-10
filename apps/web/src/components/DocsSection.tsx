@@ -84,7 +84,7 @@ export function DocsSection({ lang }: Props) {
                       </span>
                     </div>
                     <span className="text-xs bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded font-mono">
-                      v0.8.0
+                      v0.9.0
                     </span>
                   </div>
                   <code className="block p-3 rounded-lg bg-godot-950 font-mono text-xs sm:text-sm text-godot-300 border border-godot-border">
@@ -217,7 +217,7 @@ export function DocsSection({ lang }: Props) {
                   },
                   {
                     cmd: 'vgskillframe mcp add <server-id>',
-                    desc: 'Configures a Model Context Protocol server (e.g. ctx7 or godot-lsp) in .mcp.json.'
+                    desc: 'Configures a Model Context Protocol server (vgskillframe or ctx7) in .mcp.json.'
                   },
                   {
                     cmd: 'vgskillframe record [--last] [--prompt] [--copy]',
@@ -271,40 +271,16 @@ export function DocsSection({ lang }: Props) {
             <div className="rounded-xl bg-godot-card border border-godot-border overflow-hidden divide-y divide-godot-border/60">
               {[
                 {
-                  id: 'godot-engine-bridge',
-                  name: 'godot-engine-bridge',
-                  desc: 'Live editor control bridge: runs game instances, monitors runtime console errors, hot-reloads scripts, and inspects nodes dynamically.',
-                  cmd: 'vgskillframe mcp add godot-engine-bridge'
-                },
-                {
-                  id: 'godot-lsp',
-                  name: 'godot-lsp',
-                  desc: "Connects AI agents to Godot's GDScript LSP on port 6005 for real-time syntax checking, typed parameter suggestions, and signature help.",
-                  cmd: 'vgskillframe mcp add godot-lsp'
+                  id: 'vgskillframe',
+                  name: 'vgskillframe (built into the CLI)',
+                  desc: 'Five read-only tools for your agent: godot_project_info, godot_scene_tree (.tscn hierarchy), gdscript_check (Godot 3 mistakes + the real Godot parser), godot_editor_state (scene open in the editor) and godot_last_crash (Blackbox).',
+                  cmd: 'vgskillframe mcp add vgskillframe'
                 },
                 {
                   id: 'ctx7',
                   name: 'ctx7 (Context7 by Upstash)',
-                  desc: 'Injects live, version-locked API docs straight from Context7 into the prompt context to completely eliminate AI hallucinations.',
+                  desc: 'Injects live, version-locked API docs from Context7 into the prompt context to reduce hallucinated APIs.',
                   cmd: 'vgskillframe mcp add ctx7'
-                },
-                {
-                  id: 'godot-docs',
-                  name: 'godot-docs',
-                  desc: 'Zero-latency offline documentation access for all Godot 4 classes, methods, signals, constants, and properties.',
-                  cmd: 'vgskillframe mcp add godot-docs'
-                },
-                {
-                  id: 'godot-scene-inspector',
-                  name: 'godot-scene-inspector',
-                  desc: 'Parses .tscn scene hierarchies and .tres resource definitions so agents can navigate node trees without corrupting UID links.',
-                  cmd: 'vgskillframe mcp add godot-scene-inspector'
-                },
-                {
-                  id: 'godot-gut-runner',
-                  name: 'godot-gut-runner',
-                  desc: 'Automates unit test execution using the GUT framework and streams test pass/fail reports directly to your AI assistant.',
-                  cmd: 'vgskillframe mcp add godot-gut-runner'
                 }
               ].map((server) => (
                 <div key={server.id} className="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -350,14 +326,9 @@ export function DocsSection({ lang }: Props) {
                       JSON.stringify(
                         {
                           mcpServers: {
-                            'godot-engine-bridge': {
+                            vgskillframe: {
                               command: 'npx',
-                              args: ['-y', '@devdock/mcp-godot-bridge']
-                            },
-                            'godot-lsp': {
-                              command: 'npx',
-                              args: ['-y', '@devdock/mcp-godot-lsp'],
-                              env: { GODOT_LSP_PORT: '6005' }
+                              args: ['-y', '@francisiv/vgskillframe@latest', 'mcp', 'serve']
                             },
                             'ctx7': {
                               command: 'npx',
@@ -383,14 +354,9 @@ export function DocsSection({ lang }: Props) {
               <pre className="p-4 rounded-xl bg-godot-950 font-mono text-xs text-slate-300 border border-godot-border overflow-x-auto">
 {`{
   "mcpServers": {
-    "godot-engine-bridge": {
+    "vgskillframe": {
       "command": "npx",
-      "args": ["-y", "@devdock/mcp-godot-bridge"]
-    },
-    "godot-lsp": {
-      "command": "npx",
-      "args": ["-y", "@devdock/mcp-godot-lsp"],
-      "env": { "GODOT_LSP_PORT": "6005" }
+      "args": ["-y", "@francisiv/vgskillframe@latest", "mcp", "serve"]
     },
     "ctx7": {
       "command": "npx",

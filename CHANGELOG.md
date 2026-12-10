@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.9.0 — 2026-12-10
+
+### Added
+- **VGSkillFrame MCP server** built into the CLI: `vgskillframe mcp serve`. Read-only tools `godot_project_info`, `godot_scene_tree`, `gdscript_check` (Godot 3 → 4 rules plus the real Godot parser), `godot_editor_state` and `godot_last_crash`. See [docs/mcp.md](docs/mcp.md).
+
+### Changed
+- `vgskillframe init` configures the `vgskillframe` MCP server in `.mcp.json`. `mcp list` now shows `vgskillframe` and `ctx7`.
+
+### Fixed
+- Removed `godot-lsp`, `godot-engine-bridge`, `godot-docs`, `godot-scene-inspector` and `godot-gut-runner` from the MCP catalog. They pointed at `@devdock/mcp-*` packages that were never published, so agents failed to start them. `init` and `mcp add` remove those entries from existing `.mcp.json` files.
+
 ## 0.8.0 — 2026-12-10
 
 ### Added

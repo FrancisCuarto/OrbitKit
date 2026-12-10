@@ -66,7 +66,7 @@ vgskillframe scan ~/Games/
 Initializes VGSkillFrame inside an existing Godot project (a folder containing `project.godot`).
 - Creates local `.devdock/` configuration directory.
 - Installs the core `godot4-syntax-guardian` AI skill into `.agents/skills/`.
-- Configures the default `godot-lsp` MCP server in `.mcp.json`.
+- Configures the `vgskillframe` MCP server in `.mcp.json` and removes unpublished servers added by older versions.
 - Installs and enables the `addons/vgskillframe` editor plugin (the **VGSkillFrame** main-screen tab).
 
 ```bash
@@ -141,13 +141,15 @@ vgskillframe mcp list
 ```
 
 ### `vgskillframe mcp add <server-id>`
-Configures an MCP server into `.mcp.json` in the current project root so coding assistants gain live access to editor internals.
+Configures an MCP server (`vgskillframe` or `ctx7`) into `.mcp.json` in the current project root.
 
 ```bash
+vgskillframe mcp add vgskillframe
 vgskillframe mcp add ctx7
-vgskillframe mcp add godot-lsp
-vgskillframe mcp add godot-engine-bridge
 ```
+
+### `vgskillframe mcp serve [--project <dir>]`
+Runs the VGSkillFrame MCP server over stdio. You normally never run this yourself: your agent starts it from `.mcp.json`. The Godot project is found by walking up from the current folder, or set with `--project`. See [mcp.md](mcp.md).
 
 ---
 

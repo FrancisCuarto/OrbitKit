@@ -25,8 +25,8 @@ export interface GameEngineV1 {
   versionTarget: string;
   badgeEs: string;
   badgeEn: string;
-  statusEs: 'Disponible hoy (v0.8.0)' | 'En Desarrollo Activo' | 'Diseñado para v1.0.0';
-  statusEn: 'Available Today (v0.8.0)' | 'In Active Development' | 'Designed for v1.0.0';
+  statusEs: 'Disponible hoy (v0.9.0)' | 'En Desarrollo Activo' | 'Diseñado para v1.0.0';
+  statusEn: 'Available Today (v0.9.0)' | 'In Active Development' | 'Designed for v1.0.0';
   statusColor: string;
   color: string;
   languages: string[];
@@ -61,8 +61,8 @@ export const GAME_ENGINES_V1: GameEngineV1[] = [
     versionTarget: 'v4.3 / 4.4+',
     badgeEs: 'Motor Insignia',
     badgeEn: 'Flagship Engine',
-    statusEs: 'Disponible hoy (v0.8.0)',
-    statusEn: 'Available Today (v0.8.0)',
+    statusEs: 'Disponible hoy (v0.9.0)',
+    statusEn: 'Available Today (v0.9.0)',
     statusColor: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30',
     color: '#478cbf',
     languages: ['GDScript 4.3+', 'C# (.NET 8)', 'GDExtension C++'],
@@ -90,16 +90,16 @@ export const GAME_ENGINES_V1: GameEngineV1[] = [
     ],
     mcpServers: [
       {
-        name: 'godot-lsp',
-        descriptionEs: 'Transmite errores del compilador y autocompletado en vivo a Claude y Cursor.',
-        descriptionEn: 'Streams real-time compiler diagnostics and auto-completions to AI agents.',
-        portOrProto: 'TCP 6005'
+        name: 'vgskillframe',
+        descriptionEs: 'Info del proyecto, árbol de escenas .tscn, revisión de GDScript con el parser real, estado del editor y crashes.',
+        descriptionEn: 'Project info, .tscn scene trees, GDScript checks with the real parser, editor state and crashes.',
+        portOrProto: 'stdio'
       },
       {
-        name: 'godot-engine-bridge',
-        descriptionEs: 'Control del editor: recarga de scripts en caliente y volcado de jerarquías .tscn.',
-        descriptionEn: 'Live editor control: hot script reload and live .tscn scene tree reflection.',
-        portOrProto: 'IPC / WebSocket'
+        name: 'ctx7',
+        descriptionEs: 'Documentación de Godot por versión desde Context7 (Upstash).',
+        descriptionEn: 'Version-specific Godot docs from Context7 (Upstash).',
+        portOrProto: 'stdio'
       }
     ],
     automations: [
@@ -439,8 +439,8 @@ export const GAME_ENGINES_V1: GameEngineV1[] = [
     versionTarget: 'Blender 4.3 / Houdini 20',
     badgeEs: 'Pipeline 3D & Procedural',
     badgeEn: '3D & Procedural Pipeline',
-    statusEs: 'Disponible hoy (v0.8.0)',
-    statusEn: 'Available Today (v0.8.0)',
+    statusEs: 'Disponible hoy (v0.9.0)',
+    statusEn: 'Available Today (v0.9.0)',
     statusColor: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30',
     color: '#e67e22',
     languages: ['Python (bpy)', 'VEX / HDA', 'glTF 2.0 / USD'],
