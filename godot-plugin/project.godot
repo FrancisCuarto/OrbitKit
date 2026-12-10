@@ -10,9 +10,10 @@ config_version=5
 
 [application]
 
-config/name="DevDock Plugin Development"
+config/name="VGSkillFrame Plugin Development"
+run/main_scene="res://demo_main.tscn"
 config/features=PackedStringArray("4.3", "4.4", "4.8", "Forward Plus")
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/devdock/plugin.cfg")
+enabled=PackedStringArray("res://addons/vgskillframe/plugin.cfg")
