@@ -137,7 +137,7 @@ describe('MCP server (in-memory client)', () => {
     await fs.mkdir(path.join(root, 'levels'), { recursive: true });
 
     // Started from a subfolder: the server must find project.godot upwards.
-    const server = createVgsfMcpServer({ cwd: path.join(root, 'levels'), version: 'test', godotBin: hasGodot ? undefined : '/nonexistent/godot' });
+    const server = createVgsfMcpServer({ cwd: path.join(root, 'levels'), version: 'test', godotBin: hasGodot ? undefined : '/nonexistent/godot', embedder: null });
     const [a, b] = InMemoryTransport.createLinkedPair();
     client = new Client({ name: 'test', version: '1' });
     await Promise.all([server.connect(a), client.connect(b)]);
@@ -203,7 +203,7 @@ describe('MCP server (in-memory client)', () => {
 
   it('finds the project from a subfolder and fails clearly outside one', async () => {
     expect(findProjectRoot(path.join(root, 'levels'))).toBe(root);
-    const outside = createVgsfMcpServer({ cwd: os.tmpdir(), version: 'test' });
+    const outside = createVgsfMcpServer({ cwd: os.tmpdir(), version: 'test', embedder: null });
     const [a, b] = InMemoryTransport.createLinkedPair();
     const c = new Client({ name: 't', version: '1' });
     await Promise.all([outside.connect(a), c.connect(b)]);
@@ -280,7 +280,7 @@ describe('Godot docs search (bundled class reference)', () => {
   });
 
   it('serves docs through MCP', async () => {
-    const server = createVgsfMcpServer({ cwd: os.tmpdir(), version: 'test' });
+    const server = createVgsfMcpServer({ cwd: os.tmpdir(), version: 'test', embedder: null });
     const c = new Client({ name: 't', version: '0' });
     const [a, b] = InMemoryTransport.createLinkedPair();
     await Promise.all([server.connect(a), c.connect(b)]);
@@ -291,6 +291,63 @@ describe('Godot docs search (bundled class reference)', () => {
     const bad = (await c.callTool({ name: 'godot_class_ref', arguments: { class: 'Spatial' } })) as { isError?: boolean; content: { text: string }[] };
     expect(bad.isError).toBe(true);
     expect(bad.content[0].text).toMatch(/Node3D/);
+    await c.close();
+  });
+});
+
+describe('Hybrid docs search (embeddings)', () => {
+  const docs = getGodotDocs();
+  // Deterministic stand-in for a real model: hashed bag of words, so tests need no network or model download.
+  const fake = {
+    id: 'fake-bow',
+    calls: 0,
+    async embed(texts: string[]) {
+      this.calls += texts.length;
+      return texts.map((t) => {
+        const v = new Float32Array(64);
+        for (const w of tokenize(t)) v[[...w].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % 64] += 1;
+        const n = Math.hypot(...v) || 1;
+        return v.map((x) => x / n);
+      });
+    }
+  };
+
+  it('reads the provider from VGSF_EMBEDDINGS and validates keys', async () => {
+    const { embedderFromEnv } = await import('../mcp/embeddings.js');
+    expect(embedderFromEnv({})).toBeNull();
+    expect(embedderFromEnv({ VGSF_EMBEDDINGS: 'ollama' })?.id).toBe('ollama-nomic-embed-text');
+    expect(() => embedderFromEnv({ VGSF_EMBEDDINGS: 'openai' })).toThrow(/OPENAI_API_KEY/);
+    expect(embedderFromEnv({ VGSF_EMBEDDINGS: 'gemini', GEMINI_API_KEY: 'x' })?.id).toBe('gemini-gemini-embedding-001');
+    expect(() => embedderFromEnv({ VGSF_EMBEDDINGS: 'nope' })).toThrow(/Unknown/);
+  });
+
+  it('reranks BM25 candidates, caches vectors on disk and respects filters', async () => {
+    const { DocsVectorStore, hybridSearch } = await import('../mcp/embeddings.js');
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'vgsf-emb-'));
+    const store = new DocsVectorStore(docs, fake, dir);
+    const hits = await hybridSearch(docs, store, 'instantiate a PackedScene', { limit: 5 });
+    expect(hits.map((h) => h.id)).toContain('PackedScene.instantiate');
+    expect(store.complete).toBe(false);
+    const filtered = await hybridSearch(docs, store, 'queue free', { className: 'CharacterBody2D', limit: 5 });
+    expect(filtered.every((h) => docs.ancestry('CharacterBody2D').includes(h.entry.c))).toBe(true);
+
+    const before = fake.calls;
+    const reloaded = new DocsVectorStore(docs, fake, dir);
+    expect(reloaded.size).toBe(store.size);
+    await hybridSearch(docs, reloaded, 'instantiate a PackedScene', { limit: 5 });
+    expect(fake.calls - before).toBe(1); // only the query was embedded; candidates came from the cache
+    await fs.rm(dir, { recursive: true, force: true });
+  });
+
+  it('falls back to BM25 in MCP when embeddings fail', async () => {
+    const broken = { id: 'broken', embed: async () => Promise.reject(new Error('connection refused')) };
+    const server = createVgsfMcpServer({ cwd: os.tmpdir(), version: 'test', embedder: broken });
+    const c = new Client({ name: 't', version: '0' });
+    const [a, b] = InMemoryTransport.createLinkedPair();
+    await Promise.all([server.connect(a), c.connect(b)]);
+    const r = (await c.callTool({ name: 'godot_docs_search', arguments: { query: 'instantiate a PackedScene' } })) as { content: { text: string }[] };
+    expect(r.content[0].text).toMatch(/PackedScene\.instantiate/);
+    expect(r.content[0].text).toMatch(/embeddings failed: connection refused/);
     await c.close();
   });
 });

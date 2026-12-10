@@ -5,13 +5,16 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod';
 import { findProjectRoot, parseProjectGodot, parseTscn, renderSceneTree, resolveInProject, toResPath } from './godotProject.js';
 import { formatDiagnostics, godotParserCheck, lintGodot3Patterns } from './gdscriptCheck.js';
-import { formatClassRef, formatSearch, getGodotDocs, type EntryKind } from './godotDocs.js';
+import { formatClassRef, formatSearch, getGodotDocs, type EntryKind, type SearchHit } from './godotDocs.js';
+import { DocsVectorStore, embedderFromEnv, hybridSearch, type Embedder } from './embeddings.js';
 
 export interface VgsfMcpOptions {
   /** Directory the client launched us in; the Godot project is searched upwards from here. */
   cwd: string;
   version: string;
   godotBin?: string;
+  /** Semantic reranking for godot_docs_search. Defaults to VGSF_EMBEDDINGS; null disables it. */
+  embedder?: Embedder | null;
 }
 
 type ToolResult = { content: { type: 'text'; text: string }[]; isError?: boolean };
@@ -46,6 +49,15 @@ export function createVgsfMcpServer(opts: VgsfMcpOptions): McpServer {
         'without reading raw text, and godot_last_crash when the user reports the game crashed.'
     }
   );
+
+  let embedder: Embedder | null = null;
+  let embedderError: string | null = null;
+  try {
+    embedder = opts.embedder !== undefined ? opts.embedder : embedderFromEnv();
+  } catch (e) {
+    embedderError = (e as Error).message;
+  }
+  let store: DocsVectorStore | null = null;
 
   /** Resolved lazily on each call so the server still starts (and explains itself) outside a project. */
   const project = (): { root: string } | { error: ToolResult } => {
@@ -102,8 +114,22 @@ export function createVgsfMcpServer(opts: VgsfMcpOptions): McpServer {
       if (className && !docs.getClass(className)) {
         return fail(`Class "${className}" not found in Godot ${docs.version}. Did you mean: ${docs.suggestClasses(className).join(', ')}?`);
       }
-      const hits = docs.search(query, { limit, className, kinds: kind ? [kind as EntryKind] : undefined });
-      return text(formatSearch(docs, query, hits));
+      const searchOpts = { limit, className, kinds: kind ? [kind as EntryKind] : undefined };
+      let hits: SearchHit[] | null = null;
+      let mode = 'lexical (BM25)';
+      if (embedder) {
+        try {
+          store ??= new DocsVectorStore(docs, embedder);
+          hits = await hybridSearch(docs, store, query, searchOpts);
+          mode = `hybrid BM25 + ${embedder.id}${store.complete ? '' : ' (rerank; run `vgskillframe docs index` for full vector recall)'}`;
+        } catch (e) {
+          mode = `lexical (BM25); embeddings failed: ${(e as Error).message.slice(0, 160)}`;
+        }
+      } else if (embedderError) {
+        mode = `lexical (BM25); VGSF_EMBEDDINGS ignored: ${embedderError}`;
+      }
+      hits ??= docs.search(query, searchOpts);
+      return text(`${formatSearch(docs, query, hits)}\nRanking: ${mode}.`);
     }
   );
 

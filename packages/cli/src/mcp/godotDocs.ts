@@ -321,6 +321,13 @@ export class GodotDocsIndex {
     return hits.slice(0, limit);
   }
 
+  /** Whether an entry passes the class / kind filters of a search. */
+  allowed(e: DocEntry, opts: SearchOptions): boolean {
+    if (opts.className && !this.ancestry(opts.className).includes(e.c)) return false;
+    if (opts.kinds && !opts.kinds.includes(e.k)) return false;
+    return true;
+  }
+
   /** Members of a class, optionally including inherited ones. */
   members(className: string, inherited = false): DocEntry[] {
     const chain = inherited ? this.ancestry(className) : this.ancestry(className).slice(0, 1);

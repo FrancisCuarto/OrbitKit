@@ -410,6 +410,57 @@ export function createCli(): Command {
     });
 
   // Command group: mcp
+  const docsCmd = program.command('docs').description('Search the bundled Godot 4 class reference (same engine as the MCP tools)');
+
+  docsCmd
+    .command('search <query...>')
+    .description('Search the Godot 4 class reference in words or API names')
+    .option('-c, --class <name>', 'Only this class and its parents')
+    .option('-n, --limit <n>', 'Number of results', '8')
+    .action(async (words: string[], opts: { class?: string; limit: string }) => {
+      const { getGodotDocs, formatSearch } = await import('./mcp/godotDocs.js');
+      const { embedderFromEnv, DocsVectorStore, hybridSearch } = await import('./mcp/embeddings.js');
+      const docs = getGodotDocs();
+      const query = words.join(' ');
+      const searchOpts = { limit: Number(opts.limit) || 8, className: opts.class };
+      const embedder = embedderFromEnv();
+      const hits = embedder ? await hybridSearch(docs, new DocsVectorStore(docs, embedder), query, searchOpts) : docs.search(query, searchOpts);
+      console.log(formatSearch(docs, query, hits));
+    });
+
+  docsCmd
+    .command('ref <class> [member]')
+    .description('Show a class or one member from the Godot 4 class reference')
+    .action(async (cls: string, member?: string) => {
+      const { getGodotDocs, formatClassRef } = await import('./mcp/godotDocs.js');
+      const r = formatClassRef(getGodotDocs(), cls, member);
+      console.log(r.text);
+      if (!r.ok) process.exitCode = 1;
+    });
+
+  docsCmd
+    .command('index')
+    .description('Embed every docs entry once (needs VGSF_EMBEDDINGS) for full hybrid search')
+    .action(async () => {
+      const { getGodotDocs } = await import('./mcp/godotDocs.js');
+      const { embedderFromEnv, DocsVectorStore } = await import('./mcp/embeddings.js');
+      const embedder = embedderFromEnv();
+      if (!embedder) {
+        console.error('Set VGSF_EMBEDDINGS first, e.g. VGSF_EMBEDDINGS=ollama (free, local) or VGSF_EMBEDDINGS=openai. See docs/mcp.md.');
+        process.exitCode = 1;
+        return;
+      }
+      const docs = getGodotDocs();
+      const store = new DocsVectorStore(docs, embedder);
+      if (store.complete) {
+        console.log(`Already indexed: ${store.size} entries with ${embedder.id}.`);
+        return;
+      }
+      const t0 = Date.now();
+      await store.buildFull((done, total) => process.stdout.write(`\r  ${done}/${total} entries`));
+      console.log(`\nIndexed ${store.size} entries with ${embedder.id} in ${Math.round((Date.now() - t0) / 1000)} s.`);
+    });
+
   const mcpCmd = program.command('mcp').description('Manage Model Context Protocol (MCP) servers');
 
   mcpCmd
