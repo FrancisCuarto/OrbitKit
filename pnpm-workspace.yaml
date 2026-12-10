@@ -6,6 +6,9 @@ allowBuilds:
   esbuild: true
   argon2: true
   mongodb-memory-server: true
+  # Dev-only (transformers.js for the docs embedding eval); its binaries work without install scripts.
+  onnxruntime-node: false
+  protobufjs: false
 
 minimumReleaseAgeExclude:
   - '@anthropic-ai/sdk@1.19.0'
