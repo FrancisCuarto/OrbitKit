@@ -40,3 +40,6 @@ Thumbs.db
 # Coverage / Test
 coverage/
 .nyc_output/
+
+# Godot editor state written by the VGSkillFrame plugin
+godot-plugin/.devdock/
