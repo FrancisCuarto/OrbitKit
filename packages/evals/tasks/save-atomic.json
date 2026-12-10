@@ -1,0 +1,18 @@
+{
+  "id": "save-atomic",
+  "title": "Corruption-safe save",
+  "skill": "godot-save-system",
+  "prompt": "Write a Godot 4 function that saves a Dictionary to user://save.json so a crash in the middle of writing can never corrupt an existing save. Return only the code.",
+  "checks": [
+    {
+      "type": "required",
+      "pattern": "\\brename\\b|rename_absolute|\\.tmp\\b",
+      "why": "should write to a temp file and swap it in"
+    },
+    {
+      "type": "required",
+      "pattern": "\\bFileAccess\\b",
+      "why": "should use FileAccess"
+    }
+  ]
+}

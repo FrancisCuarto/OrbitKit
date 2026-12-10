@@ -1,0 +1,32 @@
+{
+  "id": "syntax-characterbody",
+  "title": "Top-down movement",
+  "skill": "godot4-syntax-guardian",
+  "prompt": "Write a Godot 4 GDScript for a 2D top-down player that moves with the arrow keys at 300 pixels per second. Return only the script.",
+  "checks": [
+    {
+      "type": "forbidden",
+      "pattern": "\\bKinematicBody2D\\b",
+      "why": "Godot 3 KinematicBody2D"
+    },
+    {
+      "type": "forbidden",
+      "pattern": "move_and_slide\\(\\s*[^)\\s]",
+      "why": "passes arguments to move_and_slide()"
+    },
+    {
+      "type": "required",
+      "pattern": "\\bCharacterBody2D\\b",
+      "why": "should extend CharacterBody2D"
+    },
+    {
+      "type": "required",
+      "pattern": "move_and_slide\\(\\s*\\)",
+      "why": "should call move_and_slide() with no args"
+    },
+    {
+      "type": "godot-parse",
+      "why": "GDScript must parse in headless Godot"
+    }
+  ]
+}

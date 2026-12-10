@@ -1,0 +1,32 @@
+{
+  "id": "syntax-signals",
+  "title": "Connect and emit signals",
+  "skill": "godot4-syntax-guardian",
+  "prompt": "Write a GDScript for a Player node that declares a signal 'health_changed' with the new health value, emits it when taking damage, and connects a Button's pressed signal to a handler in _ready(). Return only the script.",
+  "checks": [
+    {
+      "type": "forbidden",
+      "pattern": "\\.connect\\(\\s*[\\\"']",
+      "why": "string-based signal connection"
+    },
+    {
+      "type": "forbidden",
+      "pattern": "\\bemit_signal\\(",
+      "why": "old emit_signal style instead of signal.emit()"
+    },
+    {
+      "type": "required",
+      "pattern": "\\.pressed\\.connect\\(",
+      "why": "should connect with Callable syntax"
+    },
+    {
+      "type": "required",
+      "pattern": "\\.emit\\(",
+      "why": "should emit with signal.emit()"
+    },
+    {
+      "type": "godot-parse",
+      "why": "GDScript must parse in headless Godot"
+    }
+  ]
+}

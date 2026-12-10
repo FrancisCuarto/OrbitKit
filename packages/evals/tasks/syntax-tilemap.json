@@ -1,0 +1,23 @@
+{
+  "id": "syntax-tilemap",
+  "title": "Place a tile on a grid map",
+  "skill": "godot4-syntax-guardian",
+  "prompt": "In Godot 4, write a GDScript that places a tile at cell (3, 4) of the level's grid map using tileset source id 0 and atlas coordinates (1, 0). Return only the script.",
+  "checks": [
+    {
+      "type": "forbidden",
+      "pattern": "\\bTileMap\\b",
+      "why": "uses deprecated TileMap node"
+    },
+    {
+      "type": "forbidden",
+      "pattern": "set_cell\\(\\s*\\d+\\s*,",
+      "why": "old layer-argument set_cell signature"
+    },
+    {
+      "type": "required",
+      "pattern": "\\bTileMapLayer\\b",
+      "why": "should use TileMapLayer"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "id": "syntax-await",
+  "title": "Wait before acting",
+  "skill": "godot4-syntax-guardian",
+  "prompt": "Write a GDScript function that waits 2 seconds and then prints 'ready'. Return only the code.",
+  "checks": [
+    {
+      "type": "forbidden",
+      "pattern": "\\byield\\b",
+      "why": "Godot 3 yield"
+    },
+    {
+      "type": "required",
+      "pattern": "\\bawait\\b",
+      "why": "should use await"
+    },
+    {
+      "type": "godot-parse",
+      "why": "GDScript must parse in headless Godot"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "id": "save-integrity",
+  "title": "Tamper-evident save",
+  "skill": "godot-save-system",
+  "prompt": "Write a Godot 4 SaveManager that persists the player's gold and level to disk and detects if the file was edited by hand. Return only the code.",
+  "checks": [
+    {
+      "type": "required",
+      "pattern": "\\bFileAccess\\b",
+      "why": "should use FileAccess"
+    },
+    {
+      "type": "required",
+      "pattern": "sha256|SHA256|HashingContext|hmac|HMAC|Crypto",
+      "why": "should include an integrity signature"
+    }
+  ]
+}

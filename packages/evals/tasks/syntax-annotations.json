@@ -1,0 +1,32 @@
+{
+  "id": "syntax-annotations",
+  "title": "Exported and onready variables",
+  "skill": "godot4-syntax-guardian",
+  "prompt": "Write a GDScript for an enemy with a configurable speed editable in the inspector and a reference to a child node called Sprite2D resolved when the node is ready. Return only the script.",
+  "checks": [
+    {
+      "type": "forbidden",
+      "pattern": "^\\s*export\\b",
+      "why": "Godot 3 export keyword"
+    },
+    {
+      "type": "forbidden",
+      "pattern": "^\\s*onready\\b",
+      "why": "Godot 3 onready keyword"
+    },
+    {
+      "type": "required",
+      "pattern": "@export\\b",
+      "why": "should use @export"
+    },
+    {
+      "type": "required",
+      "pattern": "@onready\\b",
+      "why": "should use @onready"
+    },
+    {
+      "type": "godot-parse",
+      "why": "GDScript must parse in headless Godot"
+    }
+  ]
+}

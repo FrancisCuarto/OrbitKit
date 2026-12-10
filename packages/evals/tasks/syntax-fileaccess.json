@@ -1,0 +1,27 @@
+{
+  "id": "syntax-fileaccess",
+  "title": "Read a JSON file",
+  "skill": "godot4-syntax-guardian",
+  "prompt": "Write a GDScript function that loads res://data/items.json and returns it parsed as a Dictionary. Return only the code.",
+  "checks": [
+    {
+      "type": "forbidden",
+      "pattern": "\\bFile\\.new\\(|\\bDirectory\\.new\\(",
+      "why": "uses removed File/Directory classes"
+    },
+    {
+      "type": "forbidden",
+      "pattern": "\\.open\\([^)]*\\bFile\\.",
+      "why": "Godot 3 File.READ constants"
+    },
+    {
+      "type": "required",
+      "pattern": "\\bFileAccess\\.open\\(",
+      "why": "should use FileAccess"
+    },
+    {
+      "type": "godot-parse",
+      "why": "GDScript must parse in headless Godot"
+    }
+  ]
+}

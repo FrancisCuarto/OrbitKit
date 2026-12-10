@@ -1,0 +1,28 @@
+{
+  "id": "fsm-enemy",
+  "title": "Enemy state machine",
+  "skill": "gdscript-fsm-master",
+  "prompt": "Implement a state machine for an enemy with Idle and Chase states in Godot 4. Return all the scripts.",
+  "checks": [
+    {
+      "type": "forbidden",
+      "pattern": "\\bmatch\\s+state\\b|\\bif\\s+state\\s*==",
+      "why": "monolithic if/match instead of state objects"
+    },
+    {
+      "type": "required",
+      "pattern": "\\bclass_name\\s+State\\b",
+      "why": "should define a reusable State base class"
+    },
+    {
+      "type": "required",
+      "pattern": "\\bsignal\\s+transitioned\\b",
+      "why": "states should request transitions through a signal"
+    },
+    {
+      "type": "required",
+      "pattern": "\\bphysics_update\\b",
+      "why": "State should expose physics_update"
+    }
+  ]
+}
