@@ -1,469 +1,640 @@
 @tool
 extends Control
 
+## Full-screen VGSkillFrame dashboard shown as an editor main-screen tab.
+
 const CATALOG_PATH = "res://.devdock/catalog.json"
 const MCP_CONFIG_PATH = "res://.mcp.json"
+const SKILLS_DIR = "res://.agents/skills"
+const EDITOR_STATE_PATH = "res://.devdock/editor_state.json"
+const TELEMETRY_DIR = "res://.devdock/telemetry"
+const LAST_FLIGHT_PATH = "res://.devdock/telemetry/last_flight.json"
+const FLIGHT_LOG_PATH = "res://.devdock/telemetry/flight_log.jsonl"
+const PLUGIN_CFG_PATH = "res://addons/vgskillframe/plugin.cfg"
+
+const C_ACCENT = Color(0.36, 0.64, 0.85)
+const C_OK = Color(0.30, 0.82, 0.55)
+const C_WARN = Color(0.95, 0.70, 0.25)
+const C_ERR = Color(0.95, 0.42, 0.40)
+const C_MUTED = Color(0.62, 0.67, 0.74)
+
+const PAGES = [
+	{"id": "overview", "title": "Overview", "icon": "Grid"},
+	{"id": "skills", "title": "AI Skills", "icon": "Script"},
+	{"id": "mcp", "title": "MCP Servers", "icon": "Signals"},
+	{"id": "scene", "title": "Scene", "icon": "PackedScene"},
+	{"id": "blackbox", "title": "Blackbox", "icon": "Debug"},
+	{"id": "doctor", "title": "Doctor", "icon": "StatusSuccess"},
+]
 
 var _plugin: EditorPlugin
-var _bridge: Node
+var _bridge  # editor_bridge.gd instance (untyped: duck-typed call)
+var _built := false
 
+var _pages: Dictionary = {}
+var _nav_buttons: Dictionary = {}
 var _status_label: Label
-var _tabs: TabContainer
-var _skills_list: VBoxContainer
-var _mcp_list: VBoxContainer
-var _viewer_summary: RichTextLabel
-var _doctor_list: VBoxContainer
 var _footer_label: Label
+
+var _overview_cards: HFlowContainer
+var _skills_flow: HFlowContainer
+var _skills_filter: LineEdit
+var _mcp_flow: HFlowContainer
+var _scene_header: Label
+var _scene_tree: Tree
+var _blackbox_summary: VBoxContainer
+var _blackbox_events: Tree
+var _doctor_list: VBoxContainer
 
 func set_editor_plugin(plugin: EditorPlugin, bridge: Node) -> void:
 	_plugin = plugin
 	_bridge = bridge
 
 func _ready() -> void:
-	custom_minimum_size = Vector2(280, 320)
+	size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	size_flags_vertical = Control.SIZE_EXPAND_FILL
+	# Keep our own wording: otherwise the editor translates some strings (e.g. "Overview") and not others.
+	auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_build_ui()
-	refresh_all()
+	_show_page("overview")
+
+## Refresh whenever the tab is actually shown. Godot 4.3–4.7 toggle us through _make_visible(),
+## while 4.8+ shows/hides a wrapper dock instead, so listening here works on both.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and _built and is_visible_in_tree():
+		refresh_all.call_deferred()
+
+# ---------------------------------------------------------------- layout
 
 func _build_ui() -> void:
-	for child in get_children():
-		child.queue_free()
+	if _built:
+		return
+	_built = true
 
-	var main_vbox = VBoxContainer.new()
-	main_vbox.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	main_vbox.add_theme_constant_override("separation", 6)
-	add_child(main_vbox)
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 12)
+	add_child(margin)
 
-	# Header
-	var header = HBoxContainer.new()
-	var title = Label.new()
-	title.text = "● VGskillframe"
-	title.add_theme_font_size_override("font_size", 16)
-	title.add_theme_color_override("font_color", Color(0.28, 0.55, 0.75))
+	var root := VBoxContainer.new()
+	root.add_theme_constant_override("separation", 10)
+	margin.add_child(root)
+
+	root.add_child(_build_header())
+
+	var split := HSplitContainer.new()
+	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root.add_child(split)
+	split.add_child(_build_sidebar())
+
+	var stack := MarginContainer.new()
+	stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stack.add_theme_constant_override("margin_left", 8)
+	split.add_child(stack)
+
+	_pages["overview"] = _build_overview_page()
+	_pages["skills"] = _build_skills_page()
+	_pages["mcp"] = _build_mcp_page()
+	_pages["scene"] = _build_scene_page()
+	_pages["blackbox"] = _build_blackbox_page()
+	_pages["doctor"] = _build_doctor_page()
+	for id in _pages:
+		stack.add_child(_pages[id])
+
+	_footer_label = _muted("Ready.")
+	root.add_child(_footer_label)
+
+func _build_header() -> Control:
+	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 10)
+
+	var title := Label.new()
+	title.text = "VGSkillFrame"
+	title.add_theme_font_size_override("font_size", 20)
+	title.add_theme_color_override("font_color", C_ACCENT)
 	header.add_child(title)
 
-	var ver_lbl = Label.new()
-	ver_lbl.text = " v0.5.0"
-	ver_lbl.add_theme_color_override("font_color", Color(0.55, 0.62, 0.7))
-	header.add_child(ver_lbl)
+	var ver := _muted("v" + _plugin_version())
+	header.add_child(ver)
 
-	var spacer = Control.new()
+	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(spacer)
 
 	_status_label = Label.new()
-	_status_label.text = "Ready"
-	_status_label.add_theme_color_override("font_color", Color(0.2, 0.8, 0.5))
+	_status_label.add_theme_color_override("font_color", C_OK)
 	header.add_child(_status_label)
 
-	var sync_btn = Button.new()
-	sync_btn.text = "Sync"
-	sync_btn.pressed.connect(refresh_all)
-	header.add_child(sync_btn)
+	var refresh := Button.new()
+	refresh.text = "Refresh"
+	refresh.icon = _icon("Reload")
+	refresh.pressed.connect(refresh_all)
+	header.add_child(refresh)
+	return header
 
-	main_vbox.add_child(header)
+func _build_sidebar() -> Control:
+	var side := VBoxContainer.new()
+	side.custom_minimum_size = Vector2(190, 0)
+	side.add_theme_constant_override("separation", 2)
+	var group := ButtonGroup.new()
+	for page in PAGES:
+		var b := Button.new()
+		b.text = "  " + page["title"]
+		b.icon = _icon(page["icon"])
+		b.toggle_mode = true
+		b.button_group = group
+		b.flat = true
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.custom_minimum_size = Vector2(0, 34)
+		var id: String = page["id"]
+		b.pressed.connect(func(): _show_page(id))
+		side.add_child(b)
+		_nav_buttons[id] = b
+	return side
 
-	# Tabs
-	_tabs = TabContainer.new()
-	_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	main_vbox.add_child(_tabs)
+func _show_page(id: String) -> void:
+	for key in _pages:
+		_pages[key].visible = key == id
+	if _nav_buttons.has(id):
+		_nav_buttons[id].button_pressed = true
 
-	# Tab 1: AI Skills
-	var skills_tab = VBoxContainer.new()
-	skills_tab.name = "AI Skills"
-	var skills_hint = Label.new()
-	skills_hint.text = "Curated Godot 4 & Blender AI Skills (.agents/skills & .claude/skills)"
-	skills_hint.add_theme_color_override("font_color", Color(0.6, 0.65, 0.72))
-	skills_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	skills_tab.add_child(skills_hint)
+func _page(title: String, subtitle: String) -> VBoxContainer:
+	var page := VBoxContainer.new()
+	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	page.add_theme_constant_override("separation", 8)
+	var h := Label.new()
+	h.text = title
+	h.add_theme_font_size_override("font_size", 18)
+	page.add_child(h)
+	var s := _muted(subtitle)
+	s.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	page.add_child(s)
+	return page
 
-	var skills_scroll = ScrollContainer.new()
-	skills_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_skills_list = VBoxContainer.new()
-	_skills_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	skills_scroll.add_child(_skills_list)
-	skills_tab.add_child(skills_scroll)
-	_tabs.add_child(skills_tab)
+func _scrolling_flow(page: VBoxContainer) -> HFlowContainer:
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var flow := HFlowContainer.new()
+	flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	flow.add_theme_constant_override("h_separation", 10)
+	flow.add_theme_constant_override("v_separation", 10)
+	scroll.add_child(flow)
+	page.add_child(scroll)
+	return flow
 
-	# Tab 2: MCP Servers
-	var mcp_tab = VBoxContainer.new()
-	mcp_tab.name = "MCP"
-	var mcp_hint = Label.new()
-	mcp_hint.text = "Model Context Protocol servers configured in res://.mcp.json"
-	mcp_hint.add_theme_color_override("font_color", Color(0.6, 0.65, 0.72))
-	mcp_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	mcp_tab.add_child(mcp_hint)
+func _build_overview_page() -> Control:
+	var page := _page("Overview", "Health of the AI tooling in this project at a glance.")
+	_overview_cards = _scrolling_flow(page)
+	return page
 
-	var mcp_scroll = ScrollContainer.new()
-	mcp_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_mcp_list = VBoxContainer.new()
-	_mcp_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	mcp_scroll.add_child(_mcp_list)
-	mcp_tab.add_child(mcp_scroll)
-	_tabs.add_child(mcp_tab)
+func _build_skills_page() -> Control:
+	var page := _page("AI Skills", "Curated skills installed into .agents/skills and .claude/skills for your coding agents.")
+	_skills_filter = LineEdit.new()
+	_skills_filter.placeholder_text = "Filter skills…"
+	_skills_filter.right_icon = _icon("Search")
+	_skills_filter.clear_button_enabled = true
+	_skills_filter.text_changed.connect(func(_t): refresh_skills())
+	page.add_child(_skills_filter)
+	_skills_flow = _scrolling_flow(page)
+	return page
 
-	# Tab 3: Scene Viewer
-	var viewer_tab = VBoxContainer.new()
-	viewer_tab.name = "Viewer"
-	var viewer_top = HBoxContainer.new()
-	var viewer_lbl = Label.new()
-	viewer_lbl.text = "Live Scene Hierarchy (.devdock/editor_state.json)"
-	viewer_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	viewer_top.add_child(viewer_lbl)
+func _build_mcp_page() -> Control:
+	var page := _page("MCP Servers", "Model Context Protocol servers written to res://.mcp.json.")
+	_mcp_flow = _scrolling_flow(page)
+	return page
 
-	var snap_btn = Button.new()
-	snap_btn.text = "Export Snapshot"
-	snap_btn.pressed.connect(func():
-		refresh_viewer()
-		_set_footer("✓ Scene snapshot exported to res://.devdock/editor_state.json")
-	)
-	viewer_top.add_child(snap_btn)
-	viewer_tab.add_child(viewer_top)
+func _build_scene_page() -> Control:
+	var page := _page("Scene", "Live hierarchy of the edited scene, exported to .devdock/editor_state.json for AI agents.")
+	var bar := HBoxContainer.new()
+	_scene_header = Label.new()
+	_scene_header.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.add_child(_scene_header)
+	var snap := Button.new()
+	snap.text = "Export snapshot"
+	snap.icon = _icon("Save")
+	snap.pressed.connect(func():
+		refresh_scene()
+		_set_footer("Scene snapshot exported to " + EDITOR_STATE_PATH))
+	bar.add_child(snap)
+	page.add_child(bar)
 
-	_viewer_summary = RichTextLabel.new()
-	_viewer_summary.bbcode_enabled = true
-	_viewer_summary.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_viewer_summary.selection_enabled = true
-	viewer_tab.add_child(_viewer_summary)
-	_tabs.add_child(viewer_tab)
+	_scene_tree = Tree.new()
+	_scene_tree.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scene_tree.columns = 3
+	_scene_tree.column_titles_visible = true
+	_scene_tree.set_column_title(0, "Node")
+	_scene_tree.set_column_title(1, "Type")
+	_scene_tree.set_column_title(2, "Script")
+	_scene_tree.set_column_expand_ratio(0, 2)
+	page.add_child(_scene_tree)
+	return page
 
-	# Tab 4: Doctor
-	var doctor_tab = VBoxContainer.new()
-	doctor_tab.name = "Doctor"
-	var doc_scroll = ScrollContainer.new()
-	doc_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+func _build_blackbox_page() -> Control:
+	var page := _page("Blackbox", "Flight recorder: the last run of your game, crashes and the inputs that led to them.")
+	var bar := HBoxContainer.new()
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.add_child(spacer)
+	var open := Button.new()
+	open.text = "Open telemetry folder"
+	open.icon = _icon("Folder")
+	open.pressed.connect(func():
+		if not DirAccess.dir_exists_absolute(TELEMETRY_DIR):
+			DirAccess.make_dir_recursive_absolute(TELEMETRY_DIR)
+		OS.shell_open(ProjectSettings.globalize_path(TELEMETRY_DIR)))
+	bar.add_child(open)
+	page.add_child(bar)
+
+	_blackbox_summary = VBoxContainer.new()
+	page.add_child(_blackbox_summary)
+
+	page.add_child(_muted("Recent events"))
+	_blackbox_events = Tree.new()
+	_blackbox_events.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_blackbox_events.hide_root = true
+	_blackbox_events.columns = 3
+	_blackbox_events.column_titles_visible = true
+	_blackbox_events.set_column_title(0, "Time")
+	_blackbox_events.set_column_title(1, "Type")
+	_blackbox_events.set_column_title(2, "Action")
+	page.add_child(_blackbox_events)
+	return page
+
+func _build_doctor_page() -> Control:
+	var page := _page("Doctor", "Checks that your agents have everything they need.")
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_doctor_list = VBoxContainer.new()
 	_doctor_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	doc_scroll.add_child(_doctor_list)
-	doctor_tab.add_child(doc_scroll)
-	_tabs.add_child(doctor_tab)
+	_doctor_list.add_theme_constant_override("separation", 8)
+	scroll.add_child(_doctor_list)
+	page.add_child(scroll)
+	return page
 
-	# Footer
-	_footer_label = Label.new()
-	_footer_label.text = "VGskillframe synced with project."
-	_footer_label.add_theme_color_override("font_color", Color(0.55, 0.62, 0.7))
-	main_vbox.add_child(_footer_label)
-
-func _set_footer(msg: String) -> void:
-	if _footer_label:
-		_footer_label.text = msg
+# ---------------------------------------------------------------- refresh
 
 func refresh_all() -> void:
+	if not _built:
+		return
+	refresh_scene()
 	refresh_skills()
 	refresh_mcp()
-	refresh_viewer()
+	refresh_blackbox()
 	refresh_doctor()
+	refresh_overview()
 	_set_footer("Synced at " + Time.get_time_string_from_system())
 
-func _load_catalog() -> Dictionary:
-	if FileAccess.file_exists(CATALOG_PATH):
-		var f = FileAccess.open(CATALOG_PATH, FileAccess.READ)
-		if f:
-			var json = JSON.new()
-			if json.parse(f.get_as_text()) == OK and json.data is Dictionary:
-				f.close()
-				return json.data
-			f.close()
-	return {"skills": [], "mcpServers": []}
+func refresh_overview() -> void:
+	if not _overview_cards:
+		return
+	_clear(_overview_cards)
+	var catalog := _load_catalog()
+	var installed := _installed_skills()
+	var total_skills: int = max(installed.size(), (catalog.get("skills", []) as Array).size())
+	var mcp_count: int = (_read_json(MCP_CONFIG_PATH).get("mcpServers", {}) as Dictionary).size()
+	var state := _read_json(EDITOR_STATE_PATH)
+	var scene: Dictionary = state.get("active_scene", {})
+	var flight := _read_json(LAST_FLIGHT_PATH)
+	var incidents: Array = flight.get("incidents", [])
+	var ver := Engine.get_version_info()
 
-func _get_installed_skills() -> Dictionary:
-	var installed: Dictionary = {}
-	var base_dir = "res://.agents/skills"
-	if not DirAccess.dir_exists_absolute(base_dir):
-		return installed
+	_overview_cards.add_child(_stat_card("Godot", "%s.%s" % [ver.get("major", 4), ver.get("minor", 0)], str(ver.get("status", "")), C_ACCENT, "skills"))
+	_overview_cards.add_child(_stat_card("AI Skills", "%d / %d" % [installed.size(), total_skills], "installed", C_OK if installed.size() > 0 else C_WARN, "skills"))
+	_overview_cards.add_child(_stat_card("MCP servers", str(mcp_count), "configured in .mcp.json", C_OK if mcp_count > 0 else C_WARN, "mcp"))
+	_overview_cards.add_child(_stat_card("Scene nodes", str(int(scene.get("node_count", 0))), str(scene.get("scene_file_path", "no scene open")).get_file(), C_ACCENT, "scene"))
+	if flight.is_empty():
+		_overview_cards.add_child(_stat_card("Last run", "—", "no flight recorded yet", C_MUTED, "blackbox"))
+	else:
+		var crashed: bool = flight.get("status", "ok") == "crashed"
+		_overview_cards.add_child(_stat_card("Last run", "CRASHED" if crashed else "OK", "%d incident(s)" % incidents.size(), C_ERR if crashed else C_OK, "blackbox"))
+	var issues := _doctor_items().filter(func(i): return not i["ok"]).size()
+	_overview_cards.add_child(_stat_card("Doctor", "All good" if issues == 0 else "%d issue(s)" % issues, "environment checks", C_OK if issues == 0 else C_WARN, "doctor"))
 
-	var dir = DirAccess.open(base_dir)
-	if not dir:
-		return installed
-
-	dir.list_dir_begin()
-	var entry = dir.get_next()
-	while entry != "":
-		if dir.current_is_dir() and not entry.begins_with("."):
-			var meta_path = base_dir + "/" + entry + "/skill.json"
-			var ver = "installed"
-			if FileAccess.file_exists(meta_path):
-				var f = FileAccess.open(meta_path, FileAccess.READ)
-				if f:
-					var j = JSON.new()
-					if j.parse(f.get_as_text()) == OK and j.data is Dictionary:
-						ver = j.data.get("version", "1.0.0")
-					f.close()
-			installed[entry] = ver
-		entry = dir.get_next()
-	dir.list_dir_end()
-	return installed
+	if _status_label:
+		_status_label.text = "● Healthy" if issues == 0 else "● %d issue(s)" % issues
+		_status_label.add_theme_color_override("font_color", C_OK if issues == 0 else C_WARN)
 
 func refresh_skills() -> void:
-	if not _skills_list:
+	if not _skills_flow:
 		return
-	for c in _skills_list.get_children():
-		c.queue_free()
-
-	var catalog = _load_catalog()
-	var skills: Array = catalog.get("skills", [])
-	var installed = _get_installed_skills()
-
+	_clear(_skills_flow)
+	var installed := _installed_skills()
+	var skills: Array = _load_catalog().get("skills", [])
 	if skills.is_empty():
-		var empty_lbl = Label.new()
-		empty_lbl.text = "Installed skills: " + (", ".join(installed.keys()) if not installed.is_empty() else "none")
-		_skills_list.add_child(empty_lbl)
+		# No catalog cached locally: still show what is installed.
+		for id in installed:
+			var meta := _read_json(SKILLS_DIR + "/" + id + "/skill.json")
+			skills.append({"id": id, "version": installed[id], "description": str(meta.get("description", "Installed locally."))})
+	if skills.is_empty():
+		_skills_flow.add_child(_muted("No skills found. Run `vgskillframe init` in this project or sync the catalog."))
 		return
-
+	var needle := _skills_filter.text.strip_edges().to_lower() if _skills_filter else ""
 	for s in skills:
-		var skill_id = str(s.get("id", ""))
-		var skill_name = str(s.get("name", skill_id))
-		var skill_ver = str(s.get("version", "1.0.0"))
-		var skill_desc = str(s.get("description", ""))
-		var is_inst = installed.has(skill_id)
-
-		var panel = PanelContainer.new()
-		var vbox = VBoxContainer.new()
-		panel.add_child(vbox)
-
-		var row = HBoxContainer.new()
-		var title = Label.new()
-		title.text = "%s (v%s)" % [skill_id, skill_ver]
-		title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(title)
-
-		var badge = Label.new()
-		if is_inst:
-			badge.text = "[Installed] "
-			badge.add_theme_color_override("font_color", Color(0.2, 0.85, 0.5))
-		else:
-			badge.text = "[Available] "
-			badge.add_theme_color_override("font_color", Color(0.55, 0.62, 0.7))
-		row.add_child(badge)
-
-		var btn = Button.new()
-		btn.text = "Reinstall" if is_inst else "Install"
-		btn.pressed.connect(func(): _install_skill_from_catalog(s))
-		row.add_child(btn)
-
-		vbox.add_child(row)
-
-		var desc = Label.new()
-		desc.text = skill_desc
-		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		desc.add_theme_color_override("font_color", Color(0.65, 0.7, 0.78))
-		vbox.add_child(desc)
-
-		_skills_list.add_child(panel)
-
-func _install_skill_from_catalog(skill: Dictionary) -> void:
-	var skill_id = str(skill.get("id", ""))
-	if skill_id.is_empty():
-		return
-	var targets = [
-		"res://.agents/skills/" + skill_id,
-		"res://.claude/skills/" + skill_id
-	]
-	for t in targets:
-		if not DirAccess.dir_exists_absolute(t):
-			DirAccess.make_dir_recursive_absolute(t)
-		var md_content = "---\nname: %s\nid: %s\nversion: %s\ndescription: %s\n---\n\n%s\n" % [
-			str(skill.get("name", skill_id)),
-			skill_id,
-			str(skill.get("version", "1.0.0")),
-			str(skill.get("description", "")),
-			str(skill.get("systemPrompt", ""))
-		]
-		var f_md = FileAccess.open(t + "/SKILL.md", FileAccess.WRITE)
-		if f_md:
-			f_md.store_string(md_content)
-			f_md.close()
-
-		var meta = {
-			"id": skill_id,
-			"name": str(skill.get("name", skill_id)),
-			"version": str(skill.get("version", "1.0.0")),
-			"updated_at": Time.get_datetime_string_from_system(true)
-		}
-		var f_meta = FileAccess.open(t + "/skill.json", FileAccess.WRITE)
-		if f_meta:
-			f_meta.store_string(JSON.stringify(meta, "\t"))
-			f_meta.close()
-
-	_set_footer("✓ Installed skill: " + skill_id)
-	refresh_skills()
-	refresh_doctor()
-
-func _read_mcp_config() -> Dictionary:
-	if FileAccess.file_exists(MCP_CONFIG_PATH):
-		var f = FileAccess.open(MCP_CONFIG_PATH, FileAccess.READ)
-		if f:
-			var j = JSON.new()
-			if j.parse(f.get_as_text()) == OK and j.data is Dictionary:
-				f.close()
-				return j.data
-			f.close()
-	return {"mcpServers": {}}
+		var id := str(s.get("id", ""))
+		var desc := str(s.get("description", ""))
+		if needle != "" and not (id.to_lower().contains(needle) or desc.to_lower().contains(needle)):
+			continue
+		var is_inst := installed.has(id)
+		var card := _card()
+		var box: VBoxContainer = card.get_child(0)
+		var row := HBoxContainer.new()
+		var name_lbl := Label.new()
+		name_lbl.text = id
+		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		row.add_child(name_lbl)
+		row.add_child(_badge("Installed" if is_inst else "Available", C_OK if is_inst else C_MUTED))
+		box.add_child(row)
+		box.add_child(_muted("v" + str(s.get("version", "1.0.0"))))
+		var d := Label.new()
+		d.text = desc
+		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		d.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		box.add_child(d)
+		if s.has("systemPrompt"):
+			var btn := Button.new()
+			btn.text = "Reinstall" if is_inst else "Install"
+			btn.pressed.connect(func(): _install_skill_from_catalog(s))
+			box.add_child(btn)
+		_skills_flow.add_child(card)
 
 func refresh_mcp() -> void:
-	if not _mcp_list:
+	if not _mcp_flow:
 		return
-	for c in _mcp_list.get_children():
-		c.queue_free()
-
-	var catalog = _load_catalog()
-	var servers: Array = catalog.get("mcpServers", [])
-	var mcp_cfg = _read_mcp_config()
-	var active_servers: Dictionary = mcp_cfg.get("mcpServers", {})
-
+	_clear(_mcp_flow)
+	var active: Dictionary = _read_json(MCP_CONFIG_PATH).get("mcpServers", {})
+	var servers: Array = _load_catalog().get("mcpServers", [])
+	if servers.is_empty():
+		for id in active:
+			servers.append({"id": id, "name": id, "description": "Configured in .mcp.json."})
+	if servers.is_empty():
+		_mcp_flow.add_child(_muted("No MCP servers configured. Try `vgskillframe mcp add ctx7`."))
+		return
 	for srv in servers:
-		var srv_id = str(srv.get("id", ""))
-		var srv_name = str(srv.get("name", srv_id))
-		var srv_desc = str(srv.get("description", ""))
-		var is_active = active_servers.has(srv_id)
+		var id := str(srv.get("id", ""))
+		var is_active := active.has(id)
+		var card := _card()
+		var box: VBoxContainer = card.get_child(0)
+		var row := HBoxContainer.new()
+		var name_lbl := Label.new()
+		name_lbl.text = str(srv.get("name", id))
+		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(name_lbl)
+		row.add_child(_badge("Active" if is_active else "Inactive", C_OK if is_active else C_MUTED))
+		box.add_child(row)
+		box.add_child(_muted(id))
+		var d := Label.new()
+		d.text = str(srv.get("description", ""))
+		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		d.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		box.add_child(d)
+		if srv.has("command") or is_active:
+			var btn := Button.new()
+			btn.text = "Disable" if is_active else "Enable"
+			btn.pressed.connect(func(): _toggle_mcp_server(srv, not is_active))
+			box.add_child(btn)
+		_mcp_flow.add_child(card)
 
-		var panel = PanelContainer.new()
-		var vbox = VBoxContainer.new()
-		panel.add_child(vbox)
-
-		var row = HBoxContainer.new()
-		var title = Label.new()
-		title.text = "%s — %s" % [srv_id, srv_name]
-		title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(title)
-
-		var badge = Label.new()
-		if is_active:
-			badge.text = "[Active] "
-			badge.add_theme_color_override("font_color", Color(0.2, 0.85, 0.5))
-		else:
-			badge.text = "[Inactive] "
-			badge.add_theme_color_override("font_color", Color(0.55, 0.62, 0.7))
-		row.add_child(badge)
-
-		var btn = Button.new()
-		btn.text = "Disable" if is_active else "Enable"
-		btn.pressed.connect(func(): _toggle_mcp_server(srv, not is_active))
-		row.add_child(btn)
-
-		vbox.add_child(row)
-
-		var desc = Label.new()
-		desc.text = srv_desc
-		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		desc.add_theme_color_override("font_color", Color(0.65, 0.7, 0.78))
-		vbox.add_child(desc)
-
-		_mcp_list.add_child(panel)
-
-func _toggle_mcp_server(srv: Dictionary, enable: bool) -> void:
-	var srv_id = str(srv.get("id", ""))
-	if srv_id.is_empty():
+func refresh_scene() -> void:
+	if not _scene_tree:
 		return
-	var cfg = _read_mcp_config()
-	if not cfg.has("mcpServers") or not (cfg["mcpServers"] is Dictionary):
-		cfg["mcpServers"] = {}
-
-	if enable:
-		var entry: Dictionary = {
-			"command": str(srv.get("command", "npx")),
-			"args": srv.get("args", [])
-		}
-		if srv.has("env") and srv["env"] is Dictionary:
-			entry["env"] = srv["env"]
-		cfg["mcpServers"][srv_id] = entry
-	else:
-		cfg["mcpServers"].erase(srv_id)
-
-	var f = FileAccess.open(MCP_CONFIG_PATH, FileAccess.WRITE)
-	if f:
-		f.store_string(JSON.stringify(cfg, "\t"))
-		f.close()
-
-	_set_footer(("✓ Enabled MCP: " if enable else "Removed MCP: ") + srv_id)
-	refresh_mcp()
-	refresh_doctor()
-
-func refresh_viewer() -> void:
-	if not _viewer_summary:
-		return
-
 	var state: Dictionary = {}
-	if _plugin and _bridge and _bridge.has_method("export_editor_state"):
-		state = _bridge.export_editor_state(_plugin.get_editor_interface())
-
-	var active_scene: Dictionary = state.get("active_scene", {})
-	if not active_scene.get("has_active_scene", false):
-		_viewer_summary.text = "No scene currently open in the editor.\nOpen any .tscn scene to stream node hierarchy to .devdock/editor_state.json."
+	if _bridge:
+		state = _bridge.export_editor_state(EditorInterface)
+	var scene: Dictionary = state.get("active_scene", {})
+	_scene_tree.clear()
+	if not scene.get("has_active_scene", false):
+		_scene_header.text = "No scene open. Open any .tscn to see its hierarchy here."
 		return
+	_scene_header.text = "%s  —  %d node(s)" % [str(scene.get("scene_file_path", "(unsaved)")), int(scene.get("node_count", 0))]
+	var parents: Array[TreeItem] = []
+	for n in scene.get("nodes", []):
+		var depth := int(n.get("depth", 0))
+		parents.resize(depth)
+		var parent: TreeItem = parents[depth - 1] if depth > 0 and parents[depth - 1] else null
+		var item := _scene_tree.create_item(parent)
+		var type := str(n.get("type", ""))
+		item.set_text(0, str(n.get("name", "")))
+		var type_icon := _icon(type)
+		if type_icon:
+			item.set_icon(0, type_icon)
+		item.set_text(1, type)
+		item.set_custom_color(1, C_MUTED)
+		item.set_text(2, str(n.get("script", "")).get_file())
+		item.set_custom_color(2, C_ACCENT)
+		parents.append(item)
 
-	var lines: PackedStringArray = []
-	lines.append("[b]Scene:[/b] " + str(active_scene.get("scene_file_path", "(unsaved)")))
-	lines.append("[b]Root:[/b] %s (%s) — [b]%d node(s)[/b]" % [
-		str(active_scene.get("root_name", "")),
-		str(active_scene.get("root_class", "")),
-		int(active_scene.get("node_count", 0))
-	])
-	lines.append("")
+func refresh_blackbox() -> void:
+	if not _blackbox_summary:
+		return
+	_clear(_blackbox_summary)
+	_blackbox_events.clear()
+	var flight := _read_json(LAST_FLIGHT_PATH)
+	if flight.is_empty():
+		_blackbox_summary.add_child(_muted("No flight recorded yet. Run your game with `vgskillframe record` to capture one."))
+		return
+	var crashed: bool = flight.get("status", "ok") == "crashed"
+	var head := HBoxContainer.new()
+	head.add_child(_badge("CRASHED" if crashed else "OK", C_ERR if crashed else C_OK))
+	head.add_child(_muted("  %s → %s   ·   Godot %s" % [flight.get("startedAt", "?"), flight.get("endedAt", "?"), flight.get("godotVersion", "?")]))
+	_blackbox_summary.add_child(head)
 
-	var nodes: Array = active_scene.get("nodes", [])
-	for n in nodes:
-		var indent = "  ".repeat(int(n.get("depth", 0)))
-		var scr = str(n.get("script", ""))
-		var scr_tag = (" [color=#38bdf8](" + scr.get_file() + ")[/color]") if scr != "" else ""
-		lines.append("%s• [b]%s[/b] : [color=#94a3b8]%s[/color]%s" % [
-			indent,
-			str(n.get("name", "")),
-			str(n.get("type", "")),
-			scr_tag
-		])
+	for inc in flight.get("incidents", []):
+		var card := _card(Vector2(0, 0))
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var box: VBoxContainer = card.get_child(0)
+		var t := Label.new()
+		t.text = "%s: %s" % [inc.get("errorType", "Error"), inc.get("errorMessage", "")]
+		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		t.add_theme_color_override("font_color", C_ERR)
+		box.add_child(t)
+		if inc.has("sourceFile"):
+			box.add_child(_muted("%s:%d" % [inc.get("sourceFile"), int(inc.get("sourceLine", 0))]))
+		_blackbox_summary.add_child(card)
 
-	_viewer_summary.text = "\n".join(lines)
+	var root := _blackbox_events.create_item()
+	var events: Array = flight.get("recentEvents", [])
+	for i in range(events.size() - 1, -1, -1):
+		var e: Dictionary = events[i]
+		var item := _blackbox_events.create_item(root)
+		item.set_text(0, str(e.get("timestamp", "")).get_slice("T", 1))
+		item.set_text(1, str(e.get("type", "")))
+		item.set_text(2, str(e.get("action", "")))
+		if e.get("type", "") == "error":
+			item.set_custom_color(1, C_ERR)
 
 func refresh_doctor() -> void:
 	if not _doctor_list:
 		return
-	for c in _doctor_list.get_children():
-		c.queue_free()
+	_clear(_doctor_list)
+	for item in _doctor_items():
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		var ic := TextureRect.new()
+		ic.texture = _icon("StatusSuccess" if item["ok"] else "StatusWarning")
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		row.add_child(ic)
+		var name_lbl := Label.new()
+		name_lbl.text = item["name"]
+		name_lbl.custom_minimum_size = Vector2(220, 0)
+		row.add_child(name_lbl)
+		var msg := _muted(item["msg"])
+		msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		msg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(msg)
+		_doctor_list.add_child(row)
 
-	var ver = Engine.get_version_info()
-	var installed_skills = _get_installed_skills()
-	var mcp_cfg = _read_mcp_config()
-	var mcp_count = mcp_cfg.get("mcpServers", {}).size()
-
-	var items = [
-		{
-			"name": "Godot Engine",
-			"ok": true,
-			"msg": "Godot %s.%s.%s" % [str(ver.get("major", 4)), str(ver.get("minor", 0)), str(ver.get("patch", 0))]
-		},
-		{
-			"name": "VGskillframe Editor Plugin",
-			"ok": true,
-			"msg": "Active (res://addons/vgskillframe/plugin.cfg)"
-		},
-		{
-			"name": "AI Skills Installed",
-			"ok": installed_skills.size() > 0,
-			"msg": "%d skill(s) in .agents/skills & .claude/skills" % installed_skills.size()
-		},
-		{
-			"name": "MCP Configuration",
-			"ok": mcp_count > 0,
-			"msg": "%d server(s) configured in .mcp.json" % mcp_count
-		},
-		{
-			"name": "Live Scene Bridge",
-			"ok": FileAccess.file_exists("res://.devdock/editor_state.json"),
-			"msg": "Exporting live node tree to .devdock/editor_state.json"
-		}
+func _doctor_items() -> Array:
+	var ver := Engine.get_version_info()
+	var skills := _installed_skills().size()
+	var mcp: int = (_read_json(MCP_CONFIG_PATH).get("mcpServers", {}) as Dictionary).size()
+	return [
+		{"name": "Godot Engine", "ok": int(ver.get("major", 0)) >= 4, "msg": "Godot %s.%s.%s" % [ver.get("major", 4), ver.get("minor", 0), ver.get("patch", 0)]},
+		{"name": "Editor plugin", "ok": true, "msg": "Active (%s)" % PLUGIN_CFG_PATH},
+		{"name": "AI skills", "ok": skills > 0, "msg": "%d skill(s) in .agents/skills" % skills},
+		{"name": "MCP configuration", "ok": mcp > 0, "msg": "%d server(s) in .mcp.json" % mcp},
+		{"name": "Live scene bridge", "ok": FileAccess.file_exists(EDITOR_STATE_PATH), "msg": "Editor state exported to " + EDITOR_STATE_PATH},
 	]
 
-	for item in items:
-		var row = HBoxContainer.new()
-		var icon = Label.new()
-		icon.text = "✓ " if item["ok"] else "⚠ "
-		icon.add_theme_color_override("font_color", Color(0.2, 0.85, 0.5) if item["ok"] else Color(0.95, 0.7, 0.2))
-		row.add_child(icon)
+# ---------------------------------------------------------------- actions
 
-		var lbl = Label.new()
-		lbl.text = "%s: %s" % [item["name"], item["msg"]]
-		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(lbl)
+func _install_skill_from_catalog(skill: Dictionary) -> void:
+	var skill_id := str(skill.get("id", ""))
+	if skill_id.is_empty():
+		return
+	for t in ["res://.agents/skills/" + skill_id, "res://.claude/skills/" + skill_id]:
+		DirAccess.make_dir_recursive_absolute(t)
+		var md := "---\nname: %s\nid: %s\nversion: %s\ndescription: %s\n---\n\n%s\n" % [
+			str(skill.get("name", skill_id)), skill_id, str(skill.get("version", "1.0.0")),
+			str(skill.get("description", "")), str(skill.get("systemPrompt", ""))]
+		_write_text(t + "/SKILL.md", md)
+		_write_text(t + "/skill.json", JSON.stringify({
+			"id": skill_id, "name": str(skill.get("name", skill_id)),
+			"version": str(skill.get("version", "1.0.0")),
+			"updated_at": Time.get_datetime_string_from_system(true)}, "\t"))
+	_set_footer("Installed skill: " + skill_id)
+	refresh_all()
 
-		_doctor_list.add_child(row)
+func _toggle_mcp_server(srv: Dictionary, enable: bool) -> void:
+	var srv_id := str(srv.get("id", ""))
+	if srv_id.is_empty():
+		return
+	var cfg := _read_json(MCP_CONFIG_PATH)
+	if not (cfg.get("mcpServers") is Dictionary):
+		cfg["mcpServers"] = {}
+	if enable:
+		var entry := {"command": str(srv.get("command", "npx")), "args": srv.get("args", [])}
+		if srv.get("env") is Dictionary:
+			entry["env"] = srv["env"]
+		cfg["mcpServers"][srv_id] = entry
+	else:
+		cfg["mcpServers"].erase(srv_id)
+	_write_text(MCP_CONFIG_PATH, JSON.stringify(cfg, "\t"))
+	_set_footer(("Enabled MCP server: " if enable else "Removed MCP server: ") + srv_id)
+	refresh_all()
+
+# ---------------------------------------------------------------- data helpers
+
+func _read_json(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		return {}
+	var text := FileAccess.get_file_as_string(path)
+	var data = JSON.parse_string(text)
+	return data if data is Dictionary else {}
+
+func _write_text(path: String, text: String) -> void:
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f:
+		f.store_string(text)
+		f.close()
+
+func _load_catalog() -> Dictionary:
+	var c := _read_json(CATALOG_PATH)
+	return c if not c.is_empty() else {"skills": [], "mcpServers": []}
+
+func _installed_skills() -> Dictionary:
+	var out: Dictionary = {}
+	var dir := DirAccess.open(SKILLS_DIR)
+	if not dir:
+		return out
+	for entry in dir.get_directories():
+		if entry.begins_with("."):
+			continue
+		var meta := _read_json(SKILLS_DIR + "/" + entry + "/skill.json")
+		out[entry] = str(meta.get("version", "installed"))
+	return out
+
+func _plugin_version() -> String:
+	var cfg := ConfigFile.new()
+	return str(cfg.get_value("plugin", "version", "?")) if cfg.load(PLUGIN_CFG_PATH) == OK else "?"
+
+# ---------------------------------------------------------------- ui helpers
+
+func _icon(icon_name: String) -> Texture2D:
+	var et := EditorInterface.get_editor_theme()
+	return et.get_icon(icon_name, "EditorIcons") if et and et.has_icon(icon_name, "EditorIcons") else null
+
+func _muted(text: String) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_color_override("font_color", C_MUTED)
+	return l
+
+func _badge(text: String, color: Color) -> Label:
+	var l := Label.new()
+	l.text = " " + text + " "
+	l.add_theme_color_override("font_color", color)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(color, 0.14)
+	sb.set_corner_radius_all(4)
+	sb.content_margin_left = 4
+	sb.content_margin_right = 4
+	l.add_theme_stylebox_override("normal", sb)
+	return l
+
+## Card = PanelContainer > VBoxContainer. Semi-transparent so it works on dark and light editor themes.
+func _card(min_size := Vector2(330, 150)) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.custom_minimum_size = min_size
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(1, 1, 1, 0.04)
+	sb.border_color = Color(1, 1, 1, 0.09)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(6)
+	sb.set_content_margin_all(12)
+	p.add_theme_stylebox_override("panel", sb)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 6)
+	p.add_child(box)
+	return p
+
+func _stat_card(label: String, value: String, hint: String, color: Color, target_page: String) -> Control:
+	var card := _card(Vector2(220, 110))
+	var box: VBoxContainer = card.get_child(0)
+	box.add_child(_muted(label.to_upper()))
+	var v := Label.new()
+	v.text = value
+	v.add_theme_font_size_override("font_size", 26)
+	v.add_theme_color_override("font_color", color)
+	box.add_child(v)
+	var h := _muted(hint)
+	h.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	box.add_child(h)
+	card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	card.tooltip_text = "Open " + target_page
+	card.gui_input.connect(func(ev: InputEvent):
+		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+			_show_page(target_page))
+	return card
+
+func _clear(node: Node) -> void:
+	for c in node.get_children():
+		node.remove_child(c)
+		c.queue_free()
+
+func _set_footer(msg: String) -> void:
+	if _footer_label:
+		_footer_label.text = msg
