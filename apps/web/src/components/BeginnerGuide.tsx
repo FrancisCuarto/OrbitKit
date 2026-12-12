@@ -77,7 +77,7 @@ const PIECES: Piece[] = [
       es: 'Si la IA busca "KinematicBody2D" (Godot 3), le avisa que ahora se llama CharacterBody2D. Vos también podés buscar desde la terminal (en inglés, como el manual).',
       en: 'If the AI looks for "KinematicBody2D" (Godot 3), it is told the Godot 4 name is CharacterBody2D. You can search from the terminal too.'
     },
-    cmd: 'vgskillframe docs search "is on floor"'
+    cmd: 'vgskillframe docs search "wait seconds timer"'
   },
   {
     icon: ShieldCheck,
